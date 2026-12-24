@@ -1,0 +1,14 @@
+ساخت APK بدون نصب Android Studio
+
+این پروژه برای ساخت آنلاین با GitHub Actions آماده شده است.
+
+مراحل:
+1) وارد github.com شو و یک حساب رایگان بساز یا وارد حساب خودت شو.
+2) از علامت + گزینه New repository را بزن و یک مخزن با نام PeriodicLabAndroid بساز. آن را Public انتخاب کن تا مراحل ساده‌تر باشد.
+3) فایل ZIP را در گوشی استخراج کن.
+4) در صفحه مخزن، Add file > Upload files را بزن و محتویات پوشه PeriodicLabAndroid را (همه فایل‌ها و پوشه‌ها، از جمله پوشه مخفی .github) بارگذاری و Commit کن.
+5) از تب Actions، گردش کار Build Android APK را انتخاب و Run workflow را اجرا کن.
+6) پس از پایان موفق، وارد اجرای انجام‌شده شو، پایین صفحه بخش Artifacts را باز کن و PeriodicLab-debug-apk را دانلود کن.
+7) ZIP دانلودشده را استخراج کن؛ فایل app-debug.apk داخل آن است.
+
+نکته: این روش به Android Studio نیاز ندارد، اما برای بارگذاری پوشه‌ها در GitHub بهتر است از مرورگر دسکتاپ یا حالت Desktop site استفاده شود. فایل APK خروجی نسخه Debug است.
