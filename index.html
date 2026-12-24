@@ -1,0 +1,2586 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>کاوش در دنیای واکنش‌ها</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body {
+    width:100%; height:100%; overflow:hidden;
+    background:#0b1220; font-family:"Segoe UI",Tahoma,sans-serif;
+    touch-action:none; user-select:none;
+  }
+  .scene-container { position:fixed; inset:0; display:none; }
+  .scene-container.active { display:block; }
+
+  /* ============ نقشه ============ */
+  #map-hud { position:fixed; inset:0; pointer-events:none; z-index:10; direction:rtl; display:none; }
+  #map-hud.show { display:block; }
+  #top-left { position:absolute; top:14px; left:14px; display:flex; gap:8px; align-items:center; pointer-events:auto; }
+  .hud-btn {
+    background:linear-gradient(135deg, #7c3aed, #4f46e5);
+    border:2px solid rgba(255,255,255,.35); border-radius:16px;
+    color:#fff; font-weight:800; font-size:.9rem; padding:10px 18px;
+    display:flex; align-items:center; gap:8px;
+    box-shadow:0 6px 18px rgba(79,70,229,.5), inset 0 2px 0 rgba(255,255,255,.2);
+    cursor:pointer; transition:transform .12s;
+  }
+  .hud-btn:active { transform:scale(.94); }
+  .hud-btn .icon { font-size:1.1rem; }
+  #home-btn { padding:10px 14px; font-size:1.2rem; }
+  #title-btn { background:linear-gradient(135deg, #8b5cf6, #6366f1); font-size:1rem; }
+
+  #top-right { position:absolute; top:14px; right:14px; display:flex; gap:8px; align-items:center; pointer-events:auto; }
+  #star-counter {
+    background:linear-gradient(135deg, #7c3aed, #4f46e5);
+    border:2px solid rgba(255,255,255,.35); border-radius:16px;
+    color:#fff; font-weight:800; font-size:.95rem; padding:10px 18px;
+    display:flex; align-items:center; gap:8px;
+    box-shadow:0 6px 18px rgba(79,70,229,.5), inset 0 2px 0 rgba(255,255,255,.2);
+  }
+  #star-counter .star-icon { color:#fbbf24; font-size:1.1rem; }
+  #settings-btn {
+    background:linear-gradient(135deg, #7c3aed, #4f46e5);
+    border:2px solid rgba(255,255,255,.35); border-radius:16px;
+    color:#fff; font-size:1.2rem; padding:10px 14px;
+    cursor:pointer; transition:transform .12s;
+  }
+  #settings-btn:active { transform:scale(.94); }
+
+  #back-btn {
+    position:absolute; bottom:16px; left:16px;
+    background:linear-gradient(135deg, #7c3aed, #4f46e5);
+    border:2px solid rgba(255,255,255,.35); border-radius:16px;
+    color:#fff; font-weight:800; font-size:.9rem; padding:10px 20px;
+    display:flex; align-items:center; gap:8px;
+    cursor:pointer; pointer-events:auto; transition:transform .12s;
+  }
+  #back-btn:active { transform:scale(.94); }
+
+  #platform-panel {
+    position:fixed; bottom:80px; left:50%;
+    transform:translateX(-50%) translateY(30px);
+    background:rgba(15,23,42,.95); backdrop-filter:blur(12px);
+    border:2px solid #8b5cf6; border-radius:20px; padding:16px 28px;
+    z-index:20; direction:rtl; text-align:center; color:#fff;
+    box-shadow:0 12px 40px rgba(139,92,246,.6);
+    opacity:0; pointer-events:none; transition:all .35s;
+    min-width:280px; max-width:90vw;
+  }
+  #platform-panel.show { opacity:1; transform:translateX(-50%) translateY(0); pointer-events:auto; }
+  #platform-panel .p-num {
+    display:inline-block;
+    background:linear-gradient(135deg, #8b5cf6, #6366f1);
+    color:#fff; font-weight:800; font-size:.8rem; padding:4px 12px;
+    border-radius:999px; margin-bottom:8px;
+  }
+  #platform-panel .p-title { font-size:1.1rem; font-weight:800; color:#fff; margin-bottom:6px; }
+  #platform-panel .p-desc { font-size:.75rem; color:#94a3b8; margin-bottom:14px; line-height:1.7; }
+  #platform-panel .p-stars { font-size:1.3rem; margin-bottom:14px; color:#fbbf24; letter-spacing:4px; }
+  #platform-panel .p-stars .empty { color:#475569; }
+  #platform-panel .p-actions { display:flex; gap:10px; justify-content:center; }
+  #platform-panel .p-btn {
+    background:linear-gradient(135deg, #8b5cf6, #6366f1);
+    border:2px solid rgba(255,255,255,.35); border-radius:12px;
+    color:#fff; font-weight:800; font-size:.85rem; padding:10px 22px;
+    cursor:pointer; font-family:inherit;
+    box-shadow:0 4px 12px rgba(139,92,246,.4); transition:transform .12s;
+  }
+  #platform-panel .p-btn:active { transform:scale(.94); }
+  #platform-panel .p-btn.play {
+    background:linear-gradient(135deg, #10b981, #0ea5e9);
+    box-shadow:0 4px 12px rgba(16,185,129,.4);
+  }
+
+  #welcome {
+    position:fixed; top:50%; left:50%;
+    transform:translate(-50%,-50%) scale(.8);
+    background:rgba(15,23,42,.95);
+    border:2px solid #8b5cf6; border-radius:20px; padding:24px 36px;
+    z-index:30; direction:rtl; text-align:center; color:#fff;
+    box-shadow:0 12px 40px rgba(139,92,246,.6);
+    opacity:0; pointer-events:none; transition:all .5s;
+  }
+  #welcome.show { opacity:1; transform:translate(-50%,-50%) scale(1); }
+  #welcome h2 { font-size:1.3rem; margin-bottom:8px; color:#38bdf8; }
+  #welcome p { font-size:.85rem; color:#cbd5e1; line-height:1.8; }
+
+  /* ============ توضیح مرحله ============ */
+  #stage-intro {
+    position:fixed; inset:0;
+    background:rgba(8,12,24,.92); backdrop-filter:blur(8px);
+    z-index:50; display:none;
+    align-items:center; justify-content:center; padding:20px;
+    direction:rtl;
+  }
+  #stage-intro.show { display:flex; }
+  #stage-intro .intro-card {
+    background:rgba(15,23,42,.98); border:2px solid #8b5cf6;
+    border-radius:24px; padding:28px 36px; max-width:520px; width:100%;
+    text-align:center; color:#fff;
+    box-shadow:0 16px 48px rgba(139,92,246,.7);
+  }
+  #stage-intro .intro-num {
+    display:inline-block;
+    background:linear-gradient(135deg, #8b5cf6, #6366f1);
+    color:#fff; font-weight:800; font-size:.8rem;
+    padding:6px 16px; border-radius:999px; margin-bottom:12px;
+  }
+  #stage-intro .intro-title {
+    font-size:1.5rem; font-weight:900; margin-bottom:14px;
+    background:linear-gradient(90deg, #38bdf8, #a78bfa, #f472b6);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  #stage-intro .intro-text {
+    font-size:.9rem; color:#cbd5e1; line-height:2;
+    margin-bottom:20px; text-align:right;
+    background:rgba(30,41,59,.7); padding:14px 18px; border-radius:12px;
+    border-right:4px solid #8b5cf6;
+  }
+  #stage-intro .intro-text b { color:#fbbf24; }
+  #stage-intro .intro-text .step-num { color:#38bdf8; font-weight:800; }
+  #stage-intro .intro-start {
+    background:linear-gradient(135deg, #10b981, #0ea5e9);
+    border:2px solid rgba(255,255,255,.35); border-radius:14px;
+    color:#fff; font-weight:800; font-size:1rem; padding:14px 40px;
+    cursor:pointer; font-family:inherit;
+    box-shadow:0 6px 18px rgba(16,185,129,.5); transition:transform .12s;
+  }
+  #stage-intro .intro-start:active { transform:scale(.94); }
+
+  /* ============ HUD بازی ============ */
+  #game-hud { position:fixed; inset:0; pointer-events:none; z-index:11; display:none; }
+  #game-hud.show { display:block; }
+  #game-hud #hud-top {
+    position:absolute; top:0; left:0; right:0;
+    display:flex; justify-content:space-between; align-items:flex-start;
+    padding:10px; direction:rtl; gap:8px;
+  }
+  #game-hud .panel {
+    background:rgba(15,23,42,.85); backdrop-filter:blur(8px);
+    border:1px solid rgba(148,163,184,.28); border-radius:12px;
+    padding:8px 12px; color:#e2e8f0; font-size:.75rem;
+    box-shadow:0 4px 16px rgba(0,0,0,.4); pointer-events:auto;
+  }
+  #game-hud .panel .label { color:#94a3b8; font-size:.62rem; margin-bottom:2px; }
+  #game-hud .panel .val { color:#38bdf8; font-weight:800; font-size:.95rem; }
+  #game-hud #hand-panel { display:flex; align-items:center; gap:8px; }
+  #game-hud #hand-swatch {
+    width:34px; height:34px; border-radius:9px;
+    background:#334155; display:flex; align-items:center; justify-content:center;
+    font-weight:800; color:#fff; font-size:.8rem;
+    border:1px solid rgba(255,255,255,.25);
+  }
+  #game-hud #hand-name { color:#cbd5e1; font-size:.72rem; max-width:110px; }
+
+  #game-hud #stage-panel {
+    position:absolute; top:64px; left:50%; transform:translateX(-50%);
+    background:linear-gradient(135deg, rgba(139,92,246,.95), rgba(236,72,153,.95));
+    border:1px solid rgba(255,255,255,.35); border-radius:14px;
+    padding:10px 18px; color:#fff; font-size:.8rem; font-weight:700;
+    direction:rtl; text-align:center;
+    box-shadow:0 8px 24px rgba(139,92,246,.5); max-width:88vw;
+  }
+  #game-hud #stage-panel .m-label { font-size:.62rem; opacity:.85; font-weight:500; }
+  #game-hud #stage-panel .m-title { font-size:.95rem; margin-top:2px; }
+  #game-hud #stage-panel .m-color {
+    display:inline-block; width:12px; height:12px; border-radius:3px;
+    margin-left:6px; vertical-align:middle;
+    border:1px solid rgba(255,255,255,.6);
+  }
+
+  #game-hud #step-guide {
+    position:absolute; top:150px; left:50%; transform:translateX(-50%);
+    background:rgba(15,23,42,.92); border:2px solid #0ea5e9;
+    border-radius:12px; padding:10px 18px;
+    direction:rtl; text-align:center; color:#e2e8f0;
+    font-size:.78rem; font-weight:600; display:none;
+    box-shadow:0 6px 20px rgba(14,165,233,.4); max-width:90vw;
+  }
+  #game-hud #step-guide.show { display:block; }
+  #game-hud #step-guide .step { display:inline-block; margin:0 6px; padding:4px 10px; border-radius:8px; }
+  #game-hud #step-guide .step.active { background:linear-gradient(135deg,#0ea5e9,#6366f1); color:#fff; }
+  #game-hud #step-guide .step.done { background:#10b981; color:#fff; }
+  #game-hud #step-guide .step.pending { background:#334155; color:#94a3b8; }
+
+  #game-hud #dpad {
+    position:absolute; bottom:20px; left:20px;
+    width:160px; height:160px; direction:ltr; pointer-events:auto;
+  }
+  #game-hud .dpad-btn {
+    position:absolute; width:52px; height:52px; border-radius:14px;
+    background:rgba(15,23,42,.88);
+    border:2px solid rgba(148,163,184,.55);
+    color:#38bdf8; font-size:1.4rem; font-weight:700;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 4px 12px rgba(0,0,0,.4); touch-action:none;
+  }
+  #game-hud .dpad-btn:active, #game-hud .dpad-btn.pressed {
+    background:linear-gradient(135deg,#0ea5e9,#6366f1);
+    color:#fff; border-color:#fff; transform:scale(.92);
+  }
+  #game-hud #dpad-up { top:0; left:54px; }
+  #game-hud #dpad-down { bottom:0; left:54px; }
+  #game-hud #dpad-left { left:0; top:54px; }
+  #game-hud #dpad-right { right:0; top:54px; }
+
+  #game-hud #action-btn {
+    position:absolute; bottom:30px; right:20px;
+    width:74px; height:74px; border-radius:50%;
+    background:linear-gradient(135deg,#0ea5e9,#6366f1);
+    border:3px solid rgba(255,255,255,.4);
+    color:#fff; font-size:.75rem; font-weight:700;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 6px 18px rgba(14,165,233,.5);
+    text-align:center; line-height:1.2; pointer-events:auto;
+  }
+  #game-hud #action-btn:active { transform:scale(.92); }
+  #game-hud #action-btn.disabled { opacity:.35; }
+
+  #game-hud #zoom-btn {
+    position:absolute; bottom:110px; right:20px;
+    width:58px; height:58px; border-radius:50%;
+    background:rgba(15,23,42,.85);
+    border:2px solid rgba(148,163,184,.5);
+    color:#38bdf8; font-size:1.2rem; font-weight:700;
+    display:flex; align-items:center; justify-content:center;
+    pointer-events:auto;
+  }
+  #game-hud #zoom-btn:active { transform:scale(.92); }
+  #game-hud #zoom-btn.active { background:linear-gradient(135deg,#0ea5e9,#6366f1); color:#fff; border-color:#fff; }
+
+  #game-hud #overview-btn {
+    position:absolute; top:200px; right:12px;
+    width:58px; height:58px; border-radius:50%;
+    background:rgba(15,23,42,.85);
+    border:2px solid rgba(148,163,184,.5);
+    color:#38bdf8; font-size:1.3rem; font-weight:700;
+    display:flex; align-items:center; justify-content:center;
+    pointer-events:auto;
+  }
+  #game-hud #overview-btn:active { transform:scale(.92); }
+  #game-hud #overview-btn.active { background:linear-gradient(135deg,#0ea5e9,#6366f1); color:#fff; border-color:#fff; }
+
+  #game-hud #exit-btn {
+    position:absolute; top:14px; left:50%; transform:translateX(-50%);
+    background:linear-gradient(135deg, #ef4444, #f97316);
+    border:2px solid rgba(255,255,255,.35); border-radius:14px;
+    color:#fff; font-weight:800; font-size:.8rem; padding:8px 18px;
+    cursor:pointer; pointer-events:auto;
+    box-shadow:0 6px 18px rgba(239,68,68,.5);
+    transition:transform .12s; z-index:15;
+  }
+  #game-hud #exit-btn:active { transform:scale(.94); }
+
+  #game-hud #hint {
+    position:absolute; bottom:8px; left:50%; transform:translateX(-50%);
+    background:rgba(15,23,42,.85); color:#cbd5e1;
+    padding:6px 14px; border-radius:999px; font-size:.64rem;
+    border:1px solid rgba(148,163,184,.25);
+    direction:rtl; text-align:center; white-space:nowrap;
+  }
+
+  #game-hud #toast {
+    position:absolute; top:210px; left:50%; transform:translateX(-50%) translateY(-20px);
+    background:#0f172a; color:#fff; padding:10px 20px; border-radius:12px;
+    font-size:.82rem; font-weight:600; opacity:0; transition:all .3s;
+    box-shadow:0 8px 24px rgba(0,0,0,.5);
+    max-width:88vw; text-align:center; direction:rtl; pointer-events:none;
+  }
+  #game-hud #toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+  #game-hud #toast.ok { background:linear-gradient(135deg,#10b981,#0ea5e9); }
+  #game-hud #toast.bad { background:#ef4444; }
+  #game-hud #toast.react { background:linear-gradient(135deg,#8b5cf6,#ec4899); }
+
+  #game-hud #equation-panel {
+    position:absolute; bottom:52px; left:50%;
+    transform:translateX(-50%) translateY(20px) scale(.95);
+    background:rgba(15,23,42,.96);
+    border:2px solid #8b5cf6; border-radius:14px;
+    padding:12px 22px;
+    direction:rtl; text-align:center; color:#fff;
+    box-shadow:0 8px 32px rgba(139,92,246,.6);
+    opacity:0; pointer-events:none; transition:all .35s;
+    max-width:92vw;
+  }
+  #game-hud #equation-panel.show {
+    opacity:1; transform:translateX(-50%) translateY(0) scale(1);
+  }
+  #game-hud #equation-panel .eq-title { color:#a78bfa; font-size:.8rem; margin-bottom:6px; font-weight:700; }
+  #game-hud #equation-panel .eq-formula {
+    font-size:1rem; font-weight:800; color:#fff;
+    font-family:"Courier New", monospace; direction:ltr;
+    padding:4px 0; letter-spacing:.4px;
+    white-space:nowrap; overflow-x:auto;
+  }
+  #game-hud #equation-panel .eq-desc { color:#94a3b8; font-size:.68rem; margin-top:6px; }
+
+  #error-box {
+    position:fixed; inset:0; display:none; align-items:center; justify-content:center;
+    background:rgba(8,12,24,.96); color:#fca5a5; z-index:200;
+    direction:rtl; text-align:center; padding:20px; font-size:.85rem; line-height:1.8;
+  }
+  #error-box.show { display:flex; }
+</style>
+</head>
+<body>
+<div id="map-container" class="scene-container active"></div>
+<div id="game-container" class="scene-container"></div>
+
+<div id="map-hud" class="show">
+  <div id="top-left">
+    <button class="hud-btn" id="home-btn" title="خانه">🏠</button>
+    <div class="hud-btn" id="title-btn">
+      <span class="icon">🧪</span>
+      <span>کاوش در دنیای واکنش‌ها</span>
+    </div>
+  </div>
+  <div id="top-right">
+    <div id="star-counter">
+      <span class="star-icon">⭐</span>
+      <span id="star-count">0 / 15</span>
+    </div>
+    <button id="settings-btn" title="تنظیمات">⚙️</button>
+  </div>
+  <button id="back-btn"><span>←</span><span>بازگشت</span></button>
+</div>
+
+<div id="platform-panel">
+  <div class="p-num" id="panel-num">مرحله ۱</div>
+  <div class="p-title" id="panel-title">رسوب‌سازی</div>
+  <div class="p-desc" id="panel-desc">واکنش‌های رسوب‌سازی</div>
+  <div class="p-stars" id="panel-stars">⭐⭐⭐</div>
+  <div class="p-actions">
+    <button class="p-btn play" id="panel-play">شروع بازی</button>
+    <button class="p-btn" id="panel-close">بستن</button>
+  </div>
+</div>
+
+<div id="welcome">
+  <h2>🧪 کاوش در دنیای واکنش‌ها</h2>
+  <p>روی هر سکو کلیک کن تا وارد مرحله بشی</p>
+</div>
+
+<div id="stage-intro">
+  <div class="intro-card">
+    <div class="intro-num" id="intro-num">مرحله ۱</div>
+    <div class="intro-title" id="intro-title">رسوب‌سازی</div>
+    <div class="intro-text" id="intro-text"></div>
+    <button class="intro-start" id="intro-start">شروع کن!</button>
+  </div>
+</div>
+
+<div id="game-hud">
+  <div id="hud-top">
+    <div class="panel" id="hand-panel">
+      <div id="hand-swatch">?</div>
+      <div>
+        <div class="label">در دست</div>
+        <div id="hand-name">هیچ‌کدام</div>
+      </div>
+    </div>
+    <div class="panel" style="text-align:center">
+      <div class="label">امتیاز</div>
+      <div class="val" id="score">0</div>
+    </div>
+  </div>
+
+  <div id="stage-panel">
+    <div class="m-label" id="stage-label">🎯 مرحله ۱ — رسوب‌سازی</div>
+    <div class="m-title" id="mission-title">...</div>
+  </div>
+
+  <div id="step-guide">
+    <span class="step" id="step1">۱️⃣ فلز رو در بشر بذار</span>
+    <span class="step" id="step2">۲️⃣ نمک رو روش بریز</span>
+  </div>
+
+  <button id="exit-btn">🚪 خروج به نقشه</button>
+  <button id="overview-btn" title="شمای کلی">🏠</button>
+  <button id="zoom-btn" title="زوم">🔍</button>
+  <button id="action-btn">استفاده</button>
+
+  <div id="dpad">
+    <div class="dpad-btn" id="dpad-up">▲</div>
+    <div class="dpad-btn" id="dpad-down">▼</div>
+    <div class="dpad-btn" id="dpad-left">◀</div>
+    <div class="dpad-btn" id="dpad-right">▶</div>
+  </div>
+
+  <div id="hint">▲▼◀▶ = حرکت • کشیدن صفحه = چرخش • 🔍 زوم • 🏠 شمای کلی</div>
+  <div id="toast"></div>
+
+  <div id="equation-panel">
+    <div class="eq-title" id="eq-title"></div>
+    <div class="eq-formula" id="eq-formula"></div>
+    <div class="eq-desc" id="eq-desc"></div>
+  </div>
+</div>
+
+<div id="error-box">
+  <div>
+    <h2 style="color:#f87171; margin-bottom:10px;">خطا در بارگذاری</h2>
+    <p id="error-msg">اتصال اینترنت رو چک کن</p>
+  </div>
+</div>
+
+<script>
+  window.__threeLoaded = false;
+  window.__showError = function(msg) {
+    document.getElementById('error-msg').textContent = msg;
+    document.getElementById('error-box').classList.add('show');
+  };
+  window.addEventListener('error', function(e) {
+    if (!window.__threeLoaded) return;
+    window.__showError('خطای داخلی: ' + e.message);
+  });
+</script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script>
+  if (typeof THREE === 'undefined') {
+    document.write('<script src="https://unpkg.com/three@0.128.0/build/three.min.js"><\/script>');
+  }
+</script>
+<script>
+  if (typeof THREE === 'undefined') {
+    document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');
+  }
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script>
+if (typeof THREE === 'undefined') {
+  window.__showError('Three.js از هیچ CDN لود نشد.');
+} else {
+  window.__threeLoaded = true;
+  try {
+    startApp();
+  } catch (err) {
+    window.__showError('خطا در شروع: ' + err.message);
+  }
+}
+
+function startApp() {
+
+const mapContainer = document.getElementById('map-container');
+const gameContainer = document.getElementById('game-container');
+
+const STAGES = [
+  { id:0, num:1, title:"رسوب‌سازی", desc:"واکنش‌های رسوب‌سازی — AgCl، PbI₂، Cu(OH)₂، BaSO₄", icon:"flask", stars:0, color:0x38bdf8, pos:{x:-6, z:4},
+    intro:"<b>هدف:</b> ۴ رسوب مختلف رو با ترکیب دو محلول درست کن.<br><br><span class='step-num'>۱️⃣</span> از میزهای کنار، دو ماده‌ی مورد نیاز رو بردار.<br><span class='step-num'>۲️⃣</span> اولی رو در یک بشر بریز، بعد دومی رو اضافه کن.<br><span class='step-num'>۳️⃣</span> اگر ترکیب درست باشه، رسوب تشکیل می‌شه.<br><br><b>راهنما:</b> AgCl از Ag⁺ و Cl⁻، PbI₂ از Pb²⁺ و I⁻، Cu(OH)₂ از Cu²⁺ و OH⁻، BaSO₄ از Ba²⁺ و SO₄²⁻." },
+  { id:1, num:2, title:"سوختن و اکسایش", desc:"اکسایش فلزها و سوختن — Fe، Cu، C، Mg", icon:"atom", stars:0, color:0xf59e0b, pos:{x:-3, z:2},
+    intro:"<b>هدف:</b> ۴ واکنش اکسایش و سوختن رو انجام بده.<br><br><span class='step-num'>۱️⃣</span> یک فلز جامد (Fe، Cu، C یا Mg) رو در بشر خالی بذار.<br><span class='step-num'>۲️⃣</span> بعد گاز اکسیژن (O₂) رو اضافه کن.<br><span class='step-num'>۳️⃣</span> برای C و Mg جرقه لازمه — نشانگر ⚡ جرقه ظاهر می‌شه." },
+  { id:2, num:3, title:"واکنش‌های قلیایی", desc:"فلزهای قلیایی با آب — K، Na، Ca، Li", icon:"tubes", stars:0, color:0xa855f7, pos:{x:0, z:0},
+    intro:"<b>هدف:</b> ۴ فلز قلیایی رو با آب واکنش بده.<br><br><span class='step-num'>۱️⃣</span> یک فلز از سینی‌های دور حوضچه بردار.<br><span class='step-num'>۲️⃣</span> روی آب حوضچه کلیک کن تا فلز توش بیفته.<br><span class='step-num'>۳️⃣</span> واکنش‌ها شدید: انفجار بنفش (K)، شعله زرد (Na)، حباب (Ca)، شعله کوچک (Li)." },
+  { id:3, num:4, title:"اسید و باز", desc:"چهار نوع واکنش اسید-باز — قوی/ضعیف", icon:"molecule", stars:0, color:0x10b981, pos:{x:3, z:-2},
+    intro:"<b>هدف:</b> ۴ نوع واکنش اسید-باز رو انجام بده.<br><br><span class='step-num'>۱️⃣</span> یک اسید (HCl قوی یا CH₃COOH ضعیف) رو در بشر بریز.<br><span class='step-num'>۲️⃣</span> یک باز (NaOH قوی یا NH₃ ضعیف) رو اضافه کن.<br><span class='step-num'>۳️⃣</span> pH نهایی بالای بشر نمایش داده می‌شه." },
+  { id:4, num:5, title:"جابه‌جایی فلز", desc:"فلز + نمک — سری فعالیت", icon:"crystal", stars:0, color:0xec4899, pos:{x:6, z:-4},
+    intro:"<b>هدف:</b> ۴ واکنش جابه‌جایی فلز رو انجام بده.<br><br><span class='step-num'>۱️⃣</span> از جدول سری فعالیت، فلزی انتخاب کن که <b>بالاتر</b> از فلز نمک باشه.<br><span class='step-num'>۲️⃣</span> اول فلز جامد رو در بشر خالی بذار.<br><span class='step-num'>۳️⃣</span> بعد نمک محلول رو روش بریز." }
+];
+
+const ACTIVITY_SERIES = ["K", "Na", "Ca", "Mg", "Al", "Zn", "Fe", "Ni", "Sn", "Pb", "H", "Cu", "Ag", "Au"];
+function getActivityRank(sym) { const i = ACTIVITY_SERIES.indexOf(sym); return i === -1 ? 999 : i; }
+
+const CHEMICALS_S1 = {
+  AgNO3:{name:"نیترات نقره",sym:"AgNO₃",color:0xd4d4d8,state:"liquid"},
+  NaCl:{name:"سدیم کلرید",sym:"NaCl",color:0xfef3c7,state:"liquid"},
+  PbNO3_2:{name:"نیترات سرب",sym:"Pb(NO₃)₂",color:0xe5e7eb,state:"liquid"},
+  KI:{name:"پتاسیم یدید",sym:"KI",color:0xfef08a,state:"liquid"},
+  CuSO4:{name:"سولفات مس",sym:"CuSO₄",color:0x2563eb,state:"liquid"},
+  NaOH:{name:"سدیم هیدروکسید",sym:"NaOH",color:0xa855f7,state:"liquid"},
+  BaCl2:{name:"کلرید باریم",sym:"BaCl₂",color:0xbfdbfe,state:"liquid"},
+  Na2SO4:{name:"سولفات سدیم",sym:"Na₂SO₄",color:0xfce7f3,state:"liquid"}
+};
+const CHEMICALS_S2 = {
+  Fe:{name:"آهن",sym:"Fe",color:0x9ca3af,state:"solid"},
+  Cu:{name:"مس",sym:"Cu",color:0xb45309,state:"solid"},
+  C:{name:"کربن",sym:"C",color:0x1f2937,state:"solid"},
+  Mg:{name:"منیزیم",sym:"Mg",color:0xd1d5db,state:"solid"},
+  O2:{name:"اکسیژن",sym:"O₂",color:0x7dd3fc,state:"gas"}
+};
+const CHEMICALS_S3 = {
+  K:{name:"پتاسیم",sym:"K",color:0xa855f7,state:"solid"},
+  Na:{name:"سدیم",sym:"Na",color:0xfbbf24,state:"solid"},
+  Ca:{name:"کلسیم",sym:"Ca",color:0xd1d5db,state:"solid"},
+  Li:{name:"لیتیم",sym:"Li",color:0xf97316,state:"solid"}
+};
+const CHEMICALS_S4 = {
+  HCl:{name:"اسید کلریدریک",sym:"HCl",color:0xfca5a5,state:"liquid"},
+  CH3COOH:{name:"اسید استیک",sym:"CH₃COOH",color:0xfde68a,state:"liquid"},
+  NaOH:{name:"سدیم هیدروکسید",sym:"NaOH",color:0xa855f7,state:"liquid"},
+  NH3:{name:"آمونیاک",sym:"NH₃",color:0x86efac,state:"liquid"}
+};
+const CHEMICALS_S5 = {
+  Fe:{name:"آهن",sym:"Fe",color:0x9ca3af,state:"solid",kind:"metal"},
+  Zn:{name:"زینک",sym:"Zn",color:0xa1a1aa,state:"solid",kind:"metal"},
+  Cu:{name:"مس",sym:"Cu",color:0xb45309,state:"solid",kind:"metal"},
+  Mg:{name:"منیزیم",sym:"Mg",color:0xd1d5db,state:"solid",kind:"metal"},
+  CuSO4:{name:"سولفات مس",sym:"CuSO₄",color:0x2563eb,state:"liquid",kind:"salt",ions:"Cu²⁺ + SO₄²⁻"},
+  AgNO3:{name:"نیترات نقره",sym:"AgNO₃",color:0xd4d4d8,state:"liquid",kind:"salt",ions:"Ag⁺ + NO₃⁻"},
+  ZnSO4:{name:"سولفات زینک",sym:"ZnSO₄",color:0xe2e8f0,state:"liquid",kind:"salt",ions:"Zn²⁺ + SO₄²⁻"}
+};
+
+const MISSIONS_S1 = [
+  { id:"AgCl", title:"رسوب سفید AgCl", pair:["AgNO3","NaCl"], precipColor:0xffffff, precipName:"AgCl", equation:"AgNO₃ + NaCl → AgCl↓ + NaNO₃", balancedNote:"موازنه‌شده: ضرایب همه ۱", reactionType:"precipitate" },
+  { id:"PbI2", title:"رسوب زرد PbI₂", pair:["PbNO3_2","KI"], precipColor:0xfacc15, precipName:"PbI₂", equation:"Pb(NO₃)₂ + 2KI → PbI₂↓ + 2KNO₃", balancedNote:"موازنه‌شده: ۲KI و ۲KNO₃", reactionType:"precipitate" },
+  { id:"CuOH2", title:"رسوب آبی Cu(OH)₂", pair:["CuSO4","NaOH"], precipColor:0x38bdf8, precipName:"Cu(OH)₂", equation:"CuSO₄ + 2NaOH → Cu(OH)₂↓ + Na₂SO₄", balancedNote:"موازنه‌شده: ۲NaOH", reactionType:"precipitate" },
+  { id:"BaSO4", title:"رسوب سفید BaSO₄", pair:["BaCl2","Na2SO4"], precipColor:0xffffff, precipName:"BaSO₄", equation:"BaCl₂ + Na₂SO₄ → BaSO₄↓ + 2NaCl", balancedNote:"موازنه‌شده: ۲NaCl", reactionType:"precipitate" }
+];
+const MISSIONS_S2 = [
+  { id:"Fe2O3", title:"زنگ زدن آهن", pair:["Fe","O2"], precipColor:0xb45309, precipName:"Fe₂O₃", equation:"4Fe + 3O₂ → 2Fe₂O₃", balancedNote:"موازنه‌شده: ۴Fe و ۳O₂", reactionType:"rust", needsSpark:false, stateDesc:"Fe جامد + O₂ گاز → Fe₂O₃ جامد قهوه‌ای" },
+  { id:"CuO", title:"اکسایش مس", pair:["Cu","O2"], precipColor:0x111827, precipName:"CuO", equation:"2Cu + O₂ → 2CuO", balancedNote:"موازنه‌شده: ۲Cu", reactionType:"oxidize", needsSpark:false, stateDesc:"Cu جامد + O₂ گاز → CuO جامد سیاه" },
+  { id:"CO2", title:"سوختن کربن", pair:["C","O2"], precipColor:0x475569, precipName:"CO₂", equation:"C + O₂ → CO₂↑", balancedNote:"موازنه‌شده: ضرایب همه ۱", reactionType:"burn", needsSpark:true, stateDesc:"C جامد + O₂ گاز → CO₂ گاز + دود" },
+  { id:"MgO", title:"سوختن منیزیم", pair:["Mg","O2"], precipColor:0xffffff, precipName:"MgO", equation:"2Mg + O₂ → 2MgO", balancedNote:"موازنه‌شده: ۲Mg", reactionType:"flash", needsSpark:true, stateDesc:"Mg جامد + O₂ گاز → MgO جامد سفید + نور شدید" }
+];
+const MISSIONS_S3 = [
+  { id:"K_H2O", title:"پتاسیم + آب", pair:["K","H2O"], precipColor:0xa855f7, precipName:"KOH + H₂", equation:"2K + 2H₂O → 2KOH + H₂↑", balancedNote:"موازنه‌شده: ۲K و ۲H₂O", reactionType:"explosion", explosionColor:0xa855f7, stateDesc:"K جامد + H₂O مایع → انفجار بنفش شدید" },
+  { id:"Na_H2O", title:"سدیم + آب", pair:["Na","H2O"], precipColor:0xfbbf24, precipName:"NaOH + H₂", equation:"2Na + 2H₂O → 2NaOH + H₂↑", balancedNote:"موازنه‌شده: ۲Na و ۲H₂O", reactionType:"flame", explosionColor:0xfbbf24, stateDesc:"Na جامد + H₂O مایع → شعله زرد" },
+  { id:"Ca_H2O", title:"کلسیم + آب", pair:["Ca","H2O"], precipColor:0xd1d5db, precipName:"Ca(OH)₂ + H₂", equation:"Ca + 2H₂O → Ca(OH)₂ + H₂↑", balancedNote:"موازنه‌شده: ۲H₂O", reactionType:"bubbles", explosionColor:0xd1d5db, stateDesc:"Ca جامد + H₂O مایع → حباب ملایم" },
+  { id:"Li_H2O", title:"لیتیم + آب", pair:["Li","H2O"], precipColor:0xf97316, precipName:"LiOH + H₂", equation:"2Li + 2H₂O → 2LiOH + H₂↑", balancedNote:"موازنه‌شده: ۲Li و ۲H₂O", reactionType:"smallFlame", explosionColor:0xf97316, stateDesc:"Li جامد + H₂O مایع → حباب + شعله کوچک" }
+];
+const MISSIONS_S4 = [
+  { id:"strong_strong", title:"اسید قوی + باز قوی", pair:["HCl","NaOH"], precipColor:0x22c55e, precipName:"NaCl + H₂O", equation:"HCl + NaOH → NaCl + H₂O", balancedNote:"موازنه‌شده: ضرایب همه ۱", reactionType:"neutral_strong", pH:7, stateDesc:"اسید قوی + باز قوی → نمک خنثی + آب (pH=۷)" },
+  { id:"weak_weak", title:"اسید ضعیف + باز ضعیف", pair:["CH3COOH","NH3"], precipColor:0xd1d5db, precipName:"CH₃COONH₄", equation:"CH₃COOH + NH₃ → CH₃COONH₄", balancedNote:"موازنه‌شده: ضرایب همه ۱", reactionType:"neutral_weak", pH:7, stateDesc:"اسید ضعیف + باز ضعیف → نمک (pH≈۷، ملایم)" },
+  { id:"strong_weak", title:"اسید قوی + باز ضعیف", pair:["HCl","NH3"], precipColor:0xfafafa, precipName:"NH₄Cl", equation:"HCl + NH₃ → NH₄Cl", balancedNote:"موازنه‌شده: ضرایب همه ۱", reactionType:"smoke_white", pH:5, stateDesc:"اسید قوی + باز ضعیف → نمک اسیدی (pH<۷) + دود سفید" },
+  { id:"weak_strong", title:"اسید ضعیف + باز قوی", pair:["CH3COOH","NaOH"], precipColor:0xec4899, precipName:"CH₃COONa + H₂O", equation:"CH₃COOH + NaOH → CH₃COONa + H₂O", balancedNote:"موازنه‌شده: ضرایب همه ۱", reactionType:"neutral_basic", pH:9, stateDesc:"اسید ضعیف + باز قوی → نمک بازی (pH>۷، صورتی)" }
+];
+const MISSIONS_S5 = [
+  { id:"Fe_CuSO4", title:"آهن + سولفات مس", pair:["Fe","CuSO4"], solidMetal:"Fe", saltMetal:"Cu", displacedMetal:"Cu", precipColor:0xb45309, precipName:"Cu", equation:"Fe + CuSO₄ → FeSO₄ + Cu↓", balancedNote:"موازنه‌شده: ضرایب همه ۱", reactionType:"displacement", solutionColor:0x22c55e, stateDesc:"Fe جامد + CuSO₄ آبی → FeSO₄ سبز + Cu قرمز" },
+  { id:"Zn_CuSO4", title:"زینک + سولفات مس", pair:["Zn","CuSO4"], solidMetal:"Zn", saltMetal:"Cu", displacedMetal:"Cu", precipColor:0xb45309, precipName:"Cu", equation:"Zn + CuSO₄ → ZnSO₄ + Cu↓", balancedNote:"موازنه‌شده: ضرایب همه ۱", reactionType:"displacement", solutionColor:0xe2e8f0, stateDesc:"Zn جامد + CuSO₄ آبی → ZnSO₄ بی‌رنگ + Cu قرمز" },
+  { id:"Cu_AgNO3", title:"مس + نیترات نقره", pair:["Cu","AgNO3"], solidMetal:"Cu", saltMetal:"Ag", displacedMetal:"Ag", precipColor:0xf1f5f9, precipName:"Ag", equation:"Cu + 2AgNO₃ → Cu(NO₃)₂ + 2Ag↓", balancedNote:"موازنه‌شده: ۲AgNO₃ و ۲Ag", reactionType:"displacement", solutionColor:0x3b82f6, stateDesc:"Cu جامد + AgNO₃ بی‌رنگ → Cu(NO₃)₂ آبی + Ag سفید" },
+  { id:"Mg_ZnSO4", title:"منیزیم + سولفات زینک", pair:["Mg","ZnSO4"], solidMetal:"Mg", saltMetal:"Zn", displacedMetal:"Zn", precipColor:0xa1a1aa, precipName:"Zn", equation:"Mg + ZnSO₄ → MgSO₄ + Zn↓", balancedNote:"موازنه‌شده: ضرایب همه ۱", reactionType:"displacement", solutionColor:0xf1f5f9, stateDesc:"Mg جامد + ZnSO₄ بی‌رنگ → MgSO₄ بی‌رنگ + Zn خاکستری" }
+];
+
+const KIND_LABELS = { metal:"فلز", salt:"نمک" };
+const KIND_COLORS = { metal:"#64748b", salt:"#0ea5e9" };
+
+let currentMode = 'map';
+let mapScene, mapCamera, mapRenderer, mapControls, mapPlatforms = [], mapScientist = null, mapRaycaster, mapNDC;
+let gameScene, gameCamera, gameRenderer, gameRaycaster, gameNDC, gameObjects = {};
+let gameInitialized = false;
+
+let stageIndex = 0;
+let CHEMICALS = CHEMICALS_S1;
+let MISSIONS = MISSIONS_S1;
+let currentMissionIdx = 0;
+let score = 0;
+let discovered = {};
+let heldChemKey = null;
+let beakers = [];
+let beakersGroup;
+let bottlesByStage = [[],[],[],[],[]];
+let particleSystems = [];
+let shakeAmount = 0;
+let pendingStageId = 0;
+
+const player = { pos: new THREE.Vector3(0,0,9), yaw:Math.PI, bodyYaw:Math.PI, pitch:0.3, camDist:6.5, camDistTarget:6.5, camDistMin:2.5, camDistMax:14.0 };
+const camHeight = 2.5;
+let cameraMode = 'normal', overviewLerp = 0;
+const overviewCam = { yaw:0, pitch:0.85, dist:22, targetY:1.5 };
+
+const moveState = { up:false, down:false, left:false, right:false };
+let gameTapStart = null, gameMouseMoved = false, gameZoomActive = false, gameDragging = false, gameLastX = 0, gameLastY = 0, gameTouchId = null, armReach = 0, armTarget = 0;
+
+// ============ ساخت نقشه ============
+function buildMap() {
+  mapScene = new THREE.Scene();
+  mapScene.background = new THREE.Color(0x1e1b4b);
+  mapScene.fog = new THREE.Fog(0x1e1b4b, 25, 60);
+  mapCamera = new THREE.PerspectiveCamera(55, innerWidth/innerHeight, 0.1, 200);
+  mapRenderer = new THREE.WebGLRenderer({ antialias:true });
+  mapRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  mapRenderer.setSize(innerWidth, innerHeight);
+  mapRenderer.shadowMap.enabled = true;
+  mapRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  mapContainer.innerHTML = '';
+  mapContainer.appendChild(mapRenderer.domElement);
+
+  mapScene.add(new THREE.HemisphereLight(0x93c5fd, 0x4c1d95, 1.2));
+  const ml = new THREE.DirectionalLight(0xffffff, 1.4);
+  ml.position.set(8, 15, 10);
+  ml.castShadow = true;
+  ml.shadow.mapSize.set(2048, 2048);
+  ml.shadow.camera.left = -20; ml.shadow.camera.right = 20; ml.shadow.camera.top = 20; ml.shadow.camera.bottom = -20;
+  ml.shadow.camera.near = 1; ml.shadow.camera.far = 50;
+  mapScene.add(ml);
+  const bl = new THREE.PointLight(0x38bdf8, 1.0, 30); bl.position.set(-10,6,5); mapScene.add(bl);
+  const pl = new THREE.PointLight(0xa855f7, 1.0, 30); pl.position.set(10,6,-5); mapScene.add(pl);
+  const pk = new THREE.PointLight(0xec4899, 0.6, 30); pk.position.set(0,10,10); mapScene.add(pk);
+
+  mapScene.add(makeMapFloor());
+  mapScene.add(makeMapBackWall());
+  mapScene.add(makeMapWindow());
+  mapScene.add(makeMapBlackboard());
+  mapScene.add(makeMapDNATank());
+  mapScene.add(makeMapSmartBoard());
+  mapScene.add(makeMapShelf());
+  mapScene.add(makeMapPlant(-11,-1));
+  mapScene.add(makeMapPlant(9,4));
+  mapScene.add(makeMapPlant(-6,-7));
+  mapScene.add(makeMapRailings());
+  mapScene.add(makeMapStairs());
+  mapScene.add(makeMapCone(-9,-3));
+  mapScene.add(makeMapPath());
+
+  mapPlatforms = [];
+  STAGES.forEach(function(stage) { makeMapPlatform(stage); });
+  makeMapScientist();
+
+  mapControls = { target: new THREE.Vector3(0,2,0), angle:0.35, elev:0.75, dist:15, dragging:false, lastX:0, lastY:0, touchId:null };
+  mapRaycaster = new THREE.Raycaster();
+  mapNDC = new THREE.Vector2();
+
+  // ============ رویدادهای نقشه (مستقل روی mapContainer) ============
+  let mapMouseMoved = false;
+  let mapTapStart = null;
+
+  mapContainer.addEventListener('mousedown', function(e) {
+    if (e.button === 0) { mapControls.dragging = true; mapControls.lastX = e.clientX; mapControls.lastY = e.clientY; mapMouseMoved = false; }
+  });
+  window.addEventListener('mouseup', function() { mapControls.dragging = false; });
+  mapContainer.addEventListener('mousemove', function(e) {
+    if (!mapControls.dragging) return;
+    const dx = e.clientX - mapControls.lastX, dy = e.clientY - mapControls.lastY;
+    mapControls.lastX = e.clientX; mapControls.lastY = e.clientY;
+    mapControls.angle -= dx * 0.005;
+    mapControls.elev = Math.max(0.2, Math.min(1.3, mapControls.elev + dy * 0.005));
+    if (Math.abs(dx) + Math.abs(dy) > 2) mapMouseMoved = true;
+  });
+  mapContainer.addEventListener('touchstart', function(e) {
+    if (e.touches.length === 1) {
+      mapControls.touchId = e.touches[0].identifier;
+      mapControls.lastX = e.touches[0].clientX;
+      mapControls.lastY = e.touches[0].clientY;
+      mapTapStart = { x: e.touches[0].clientX, y: e.touches[0].clientY, time: Date.now(), moved: false };
+    }
+  }, { passive:true });
+  mapContainer.addEventListener('touchmove', function(e) {
+    if (mapControls.touchId === null) return;
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      const t = e.changedTouches[i];
+      if (t.identifier === mapControls.touchId) {
+        const dx = t.clientX - mapControls.lastX, dy = t.clientY - mapControls.lastY;
+        mapControls.lastX = t.clientX; mapControls.lastY = t.clientY;
+        mapControls.angle -= dx * 0.005;
+        mapControls.elev = Math.max(0.2, Math.min(1.3, mapControls.elev + dy * 0.005));
+      }
+    }
+    if (mapTapStart) {
+      const t = e.touches[0];
+      if (Math.hypot(t.clientX - mapTapStart.x, t.clientY - mapTapStart.y) > 12) mapTapStart.moved = true;
+    }
+  }, { passive:true });
+  mapContainer.addEventListener('touchend', function(e) {
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      if (e.changedTouches[i].identifier === mapControls.touchId) mapControls.touchId = null;
+    }
+    if (mapTapStart) {
+      const t = e.changedTouches[0];
+      const dt = Date.now() - mapTapStart.time;
+      const dist = Math.hypot(t.clientX - mapTapStart.x, t.clientY - mapTapStart.y);
+      if (!mapTapStart.moved && dt < 350 && dist < 12) onMapPlatformClick(t.clientX, t.clientY);
+      mapTapStart = null;
+    }
+  });
+  mapContainer.addEventListener('wheel', function(e) {
+    e.preventDefault();
+    mapControls.dist = Math.max(8, Math.min(25, mapControls.dist + e.deltaY * 0.01));
+  }, { passive:false });
+  mapContainer.addEventListener('click', function(e) {
+    if (mapMouseMoved) return;
+    onMapPlatformClick(e.clientX, e.clientY);
+  });
+}
+
+function makeMapFloor() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#2d1b69'; ctx.fillRect(0,0,512,512);
+  const ts = 128;
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+    const x = i*ts, y = j*ts;
+    const colors = ['#3b2a7a','#45308a','#3e2b7f','#4a358f'];
+    ctx.fillStyle = colors[(i+j)%colors.length];
+    ctx.fillRect(x+2,y+2,ts-4,ts-4);
+  }
+  ctx.strokeStyle = 'rgba(0,0,0,0.2)'; ctx.lineWidth = 2;
+  for (let i = 0; i <= 4; i++) {
+    ctx.beginPath(); ctx.moveTo(i*ts,0); ctx.lineTo(i*ts,512); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0,i*ts); ctx.lineTo(512,i*ts); ctx.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(3,3); t.anisotropy = 8;
+  const f = new THREE.Mesh(new THREE.PlaneGeometry(30,30), new THREE.MeshStandardMaterial({ map:t, roughness:0.7, metalness:0.15 }));
+  f.rotation.x = -Math.PI/2; f.receiveShadow = true;
+  return f;
+}
+function makeMapBackWall() { const w = new THREE.Mesh(new THREE.PlaneGeometry(30,12), new THREE.MeshStandardMaterial({ color:0x3b2a7a, roughness:0.9 })); w.position.set(0,6,-10); return w; }
+function makeMapWindow() {
+  const g = new THREE.Group(); g.position.set(0,6.5,-9.95);
+  g.add(new THREE.Mesh(new THREE.BoxGeometry(8,5,0.2), new THREE.MeshStandardMaterial({ color:0x4c1d95, roughness:0.7 })));
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(7.4,4.4), new THREE.MeshStandardMaterial({ color:0xbae6fd, emissive:0x38bdf8, emissiveIntensity:0.4, roughness:0.2 }));
+  glass.position.z = 0.11; g.add(glass);
+  const bm = new THREE.MeshStandardMaterial({ color:0x4c1d95, roughness:0.7 });
+  for (let i = 1; i < 4; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.08,4.4,0.05), bm); b.position.set(-3.7+i*1.85,0,0.12); g.add(b); }
+  for (let j = 1; j < 3; j++) { const b = new THREE.Mesh(new THREE.BoxGeometry(7.4,0.08,0.05), bm); b.position.set(0,-2.2+j*1.47,0.12); g.add(b); }
+  const cm = new THREE.MeshBasicMaterial({ color:0xffffff, transparent:true, opacity:0.7 });
+  for (let k = 0; k < 3; k++) { const cl = new THREE.Mesh(new THREE.CircleGeometry(0.6+k*0.2,16), cm); cl.position.set(-2+k*2,1.5-k*0.5,0.13); g.add(cl); }
+  const wl = new THREE.PointLight(0xbae6fd, 1.5, 15); g.add(wl);
+  return g;
+}
+function makeMapBlackboard() {
+  const g = new THREE.Group(); g.position.set(-9,6,-9.9);
+  g.add(new THREE.Mesh(new THREE.BoxGeometry(6,4,0.15), new THREE.MeshStandardMaterial({ color:0x1e1b4b, roughness:0.8 })));
+  const fm = new THREE.MeshStandardMaterial({ color:0x5b3a1a, roughness:0.7 });
+  const f1 = new THREE.Mesh(new THREE.BoxGeometry(6.4,0.2,0.25), fm); f1.position.set(0,2.1,0); g.add(f1);
+  const f2 = f1.clone(); f2.position.set(0,-2.1,0); g.add(f2);
+  const f3 = new THREE.Mesh(new THREE.BoxGeometry(0.2,4.4,0.25), fm); f3.position.set(-3.1,0,0); g.add(f3);
+  const f4 = f3.clone(); f4.position.set(3.1,0,0); g.add(f4);
+  const c = document.createElement('canvas'); c.width = 512; c.height = 384;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#1e1b4b'; ctx.fillRect(0,0,512,384);
+  ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3;
+  const cx = 256, cy = 192;
+  for (let i = 0; i < 3; i++) { ctx.save(); ctx.translate(cx,cy); ctx.rotate(i*Math.PI/3); ctx.beginPath(); ctx.ellipse(0,0,100,50,0,0,Math.PI*2); ctx.stroke(); ctx.restore(); }
+  ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(cx,cy,18,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.arc(cx,cy,12,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#38bdf8';
+  [[100,0],[-100,0],[0,50],[0,-50],[80,40],[-80,-40]].forEach(function(e,i) { ctx.save(); ctx.translate(cx,cy); ctx.rotate((i%3)*Math.PI/3); ctx.beginPath(); ctx.arc(e[0],e[1],7,0,Math.PI*2); ctx.fill(); ctx.restore(); });
+  ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 22px Tahoma, Arial'; ctx.textAlign = 'center';
+  ctx.fillText('H₂O', 100, 60); ctx.fillText('CO₂', 420, 60);
+  ctx.fillText('NaCl', 100, 350); ctx.fillText('CH₄', 420, 350);
+  const t = new THREE.CanvasTexture(c); t.anisotropy = 8;
+  const f = new THREE.Mesh(new THREE.PlaneGeometry(5.6,3.6), new THREE.MeshBasicMaterial({ map:t }));
+  f.position.z = 0.08; g.add(f);
+  return g;
+}
+function makeMapDNATank() {
+  const g = new THREE.Group(); g.position.set(-8,0,2);
+  const b = new THREE.Mesh(new THREE.CylinderGeometry(1.3,1.4,0.6,24), new THREE.MeshStandardMaterial({ color:0x4c1d95, roughness:0.5, metalness:0.3 }));
+  b.position.y = 0.3; b.castShadow = true; b.receiveShadow = true; g.add(b);
+  const tk = new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.1,4,24,1,true), new THREE.MeshPhysicalMaterial({ color:0x38bdf8, transparent:true, opacity:0.3, roughness:0.1, metalness:0.1, transmission:0.4, side:THREE.DoubleSide }));
+  tk.position.y = 2.6; g.add(tk);
+  const lq = new THREE.Mesh(new THREE.CylinderGeometry(1.0,1.0,3.6,24), new THREE.MeshPhysicalMaterial({ color:0x0ea5e9, transparent:true, opacity:0.5, emissive:0x38bdf8, emissiveIntensity:0.3, roughness:0.1, metalness:0.1 }));
+  lq.position.y = 2.5; g.add(lq);
+  const dm = new THREE.MeshStandardMaterial({ color:0xec4899, emissive:0xec4899, emissiveIntensity:0.5, roughness:0.3 });
+  for (let i = 0; i < 8; i++) {
+    const a = i*0.5, y = 1.2+i*0.35;
+    const s1 = new THREE.Mesh(new THREE.SphereGeometry(0.08,8,8), dm); s1.position.set(Math.cos(a)*0.5,y,Math.sin(a)*0.5); g.add(s1);
+    const s2 = new THREE.Mesh(new THREE.SphereGeometry(0.08,8,8), dm); s2.position.set(Math.cos(a+Math.PI)*0.5,y,Math.sin(a+Math.PI)*0.5); g.add(s2);
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,1.0,6), dm); bar.position.set(0,y,0); bar.rotation.z = a; g.add(bar);
+  }
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(1.3,1.3,0.5,24), new THREE.MeshStandardMaterial({ color:0x64748b, roughness:0.3, metalness:0.7 }));
+  cap.position.y = 4.85; cap.castShadow = true; g.add(cap);
+  const tl = new THREE.PointLight(0x38bdf8, 1.5, 8); tl.position.y = 2.5; g.add(tl);
+  return g;
+}
+function makeMapSmartBoard() {
+  const g = new THREE.Group(); g.position.set(10,5.5,-9.8); g.rotation.y = -0.3;
+  g.add(new THREE.Mesh(new THREE.BoxGeometry(4.5,3,0.15), new THREE.MeshStandardMaterial({ color:0x1e3a5f, emissive:0x0ea5e9, emissiveIntensity:0.2, roughness:0.5 })));
+  const c = document.createElement('canvas'); c.width = 512; c.height = 384;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#0c1e3a'; ctx.fillRect(0,0,512,384);
+  ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3;
+  const cx = 256, cy = 192;
+  for (let i = 0; i < 3; i++) { ctx.save(); ctx.translate(cx,cy); ctx.rotate(i*Math.PI/3); ctx.beginPath(); ctx.ellipse(0,0,130,60,0,0,Math.PI*2); ctx.stroke(); ctx.restore(); }
+  ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(cx,cy,22,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#38bdf8';
+  [[130,0],[-130,0],[0,60],[0,-60],[100,50],[-100,-50]].forEach(function(e,i) { ctx.save(); ctx.translate(cx,cy); ctx.rotate((i%3)*Math.PI/3); ctx.beginPath(); ctx.arc(e[0],e[1],8,0,Math.PI*2); ctx.fill(); ctx.restore(); });
+  const t = new THREE.CanvasTexture(c);
+  const f = new THREE.Mesh(new THREE.PlaneGeometry(4.2,2.7), new THREE.MeshBasicMaterial({ map:t, transparent:true }));
+  f.position.z = 0.08; g.add(f);
+  return g;
+}
+function makeMapShelf() {
+  const g = new THREE.Group(); g.position.set(12,0,8); g.rotation.y = -0.5;
+  const bk = new THREE.Mesh(new THREE.BoxGeometry(3,4,0.3), new THREE.MeshStandardMaterial({ color:0x4c1d95, roughness:0.7 })); bk.position.y = 2; g.add(bk);
+  for (let i = 0; i < 3; i++) { const s = new THREE.Mesh(new THREE.BoxGeometry(3,0.15,0.9), new THREE.MeshStandardMaterial({ color:0x7c3aed, roughness:0.5 })); s.position.set(0,0.5+i*1.3,0.3); g.add(s); }
+  const colors = [0xfbbf24,0x38bdf8,0xec4899,0x10b981,0xa855f7,0xf97316];
+  for (let i = 0; i < 6; i++) {
+    const f = new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.2,0.5,12), new THREE.MeshPhysicalMaterial({ color:colors[i], transparent:true, opacity:0.7, emissive:colors[i], emissiveIntensity:0.4, roughness:0.2 }));
+    f.position.set(-1+(i%3)*1, 0.85+Math.floor(i/3)*1.3, 0.3); g.add(f);
+  }
+  return g;
+}
+function makeMapPlant(x, z) {
+  const g = new THREE.Group(); g.position.set(x,0,z);
+  const p = new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.28,0.55,16), new THREE.MeshStandardMaterial({ color:0x7c3aed, roughness:0.5 }));
+  p.position.y = 0.275; p.castShadow = true; g.add(p);
+  const lm = new THREE.MeshStandardMaterial({ color:0x10b981, roughness:0.5, side:THREE.DoubleSide });
+  for (let i = 0; i < 7; i++) {
+    const a = (i/7)*Math.PI*2;
+    const lf = new THREE.Mesh(new THREE.SphereGeometry(0.22,8,6), lm);
+    lf.scale.set(1,0.4,1.6);
+    lf.position.set(Math.cos(a)*0.25, 0.75+Math.abs(Math.sin(i))*0.2, Math.sin(a)*0.25);
+    lf.rotation.y = a; lf.rotation.z = 0.3; g.add(lf);
+  }
+  return g;
+}
+function makeMapRailings() {
+  const g = new THREE.Group();
+  const rm = new THREE.MeshStandardMaterial({ color:0xb45309, roughness:0.6, metalness:0.2 });
+  const pm = new THREE.MeshStandardMaterial({ color:0x92400e, roughness:0.6 });
+  for (let x = -10; x <= 10; x += 2) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.08,1.2,8), pm); p.position.set(x,0.6,6); g.add(p); }
+  const r1 = new THREE.Mesh(new THREE.BoxGeometry(22,0.1,0.1), rm); r1.position.set(0,1.2,6); g.add(r1);
+  const r2 = new THREE.Mesh(new THREE.BoxGeometry(22,0.08,0.08), rm); r2.position.set(0,0.7,6); g.add(r2);
+  for (let z = -8; z <= 6; z += 2) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.08,1.2,8), pm); p.position.set(10,0.6,z); g.add(p); }
+  const r3 = new THREE.Mesh(new THREE.BoxGeometry(0.1,0.1,14), rm); r3.position.set(10,1.2,-1); g.add(r3);
+  return g;
+}
+function makeMapStairs() {
+  const g = new THREE.Group(); g.position.set(-10,0,-4);
+  const sm = new THREE.MeshStandardMaterial({ color:0x4c1d95, roughness:0.6 });
+  for (let i = 0; i < 3; i++) { const s = new THREE.Mesh(new THREE.BoxGeometry(2,0.3,1.2), sm); s.position.set(0,0.15+i*0.3,-i*0.6); s.castShadow = true; s.receiveShadow = true; g.add(s); }
+  return g;
+}
+function makeMapCone(x, z) {
+  const g = new THREE.Group(); g.position.set(x,0,z);
+  const c = new THREE.Mesh(new THREE.ConeGeometry(0.4,1.2,16), new THREE.MeshStandardMaterial({ color:0xf97316, roughness:0.5 })); c.position.y = 0.6; g.add(c);
+  const s = new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.28,0.2,16), new THREE.MeshStandardMaterial({ color:0xffffff, roughness:0.5 })); s.position.y = 0.5; g.add(s);
+  const b = new THREE.Mesh(new THREE.BoxGeometry(0.8,0.1,0.8), new THREE.MeshStandardMaterial({ color:0xf97316, roughness:0.5 })); b.position.y = 0.05; g.add(b);
+  return g;
+}
+function makeMapPath() {
+  const g = new THREE.Group();
+  const pts = [new THREE.Vector3(-6,0.05,4), new THREE.Vector3(-3,0.05,2), new THREE.Vector3(0,0.05,0), new THREE.Vector3(3,0.05,-2), new THREE.Vector3(6,0.05,-4)];
+  const curve = new THREE.CatmullRomCurve3(pts);
+  const cPts = curve.getPoints(50);
+  g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(cPts), new THREE.LineBasicMaterial({ color:0x38bdf8 })));
+  for (let i = 0; i < 30; i++) {
+    const pt = curve.getPoint(i/30);
+    const sp = new THREE.Mesh(new THREE.SphereGeometry(0.06,8,8), new THREE.MeshBasicMaterial({ color:0x38bdf8, transparent:true, opacity:0.8 }));
+    sp.position.copy(pt); sp.position.y = 0.15; g.add(sp);
+  }
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 50, 0.08, 8, false), new THREE.MeshBasicMaterial({ color:0x38bdf8, transparent:true, opacity:0.6 })));
+  return g;
+}
+
+function makeMapPlatform(stage) {
+  const g = new THREE.Group(); g.position.set(stage.pos.x, 0, stage.pos.z);
+  const br = new THREE.Mesh(new THREE.CylinderGeometry(1.3,1.4,0.3,32), new THREE.MeshStandardMaterial({ color:0x2d1b69, roughness:0.5, metalness:0.3 }));
+  br.position.y = 0.15; br.castShadow = true; br.receiveShadow = true; g.add(br);
+  const tp = new THREE.Mesh(new THREE.CylinderGeometry(1.15,1.25,0.25,32), new THREE.MeshStandardMaterial({ color:0x7c3aed, emissive:0x7c3aed, emissiveIntensity:0.3, roughness:0.3, metalness:0.4 }));
+  tp.position.y = 0.43; tp.castShadow = true; tp.receiveShadow = true; g.add(tp);
+  const gr = new THREE.Mesh(new THREE.TorusGeometry(1.05,0.06,12,32), new THREE.MeshBasicMaterial({ color:stage.color, transparent:true, opacity:0.8 }));
+  gr.rotation.x = Math.PI/2; gr.position.y = 0.57; g.add(gr);
+
+  const ig = new THREE.Group(); ig.position.y = 1.2;
+  if (stage.icon === "flask") {
+    const fb = new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.45,0.6,16,1,true), new THREE.MeshPhysicalMaterial({ color:0x38bdf8, transparent:true, opacity:0.6, emissive:0x38bdf8, emissiveIntensity:0.4, roughness:0.1, metalness:0.2 }));
+    fb.position.y = 0.3; ig.add(fb);
+    const lq = new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.36,0.35,16), new THREE.MeshPhysicalMaterial({ color:0x0ea5e9, transparent:true, opacity:0.8, emissive:0x0ea5e9, emissiveIntensity:0.6, roughness:0.2 }));
+    lq.position.y = 0.2; ig.add(lq);
+    const nk = new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.15,0.2,16,1,true), new THREE.MeshPhysicalMaterial({ color:0x38bdf8, transparent:true, opacity:0.6, roughness:0.1, metalness:0.2 }));
+    nk.position.y = 0.7; ig.add(nk);
+    const rm = new THREE.Mesh(new THREE.TorusGeometry(0.16,0.03,8,16), new THREE.MeshStandardMaterial({ color:0x38bdf8, metalness:0.6, roughness:0.3 }));
+    rm.rotation.x = Math.PI/2; rm.position.y = 0.82; ig.add(rm);
+  } else if (stage.icon === "atom") {
+    const nc = new THREE.Mesh(new THREE.SphereGeometry(0.2,16,16), new THREE.MeshStandardMaterial({ color:0xfbbf24, emissive:0xf59e0b, emissiveIntensity:0.6, roughness:0.3 }));
+    ig.add(nc);
+    const om = new THREE.MeshStandardMaterial({ color:0x38bdf8, emissive:0x38bdf8, emissiveIntensity:0.5, roughness:0.3 });
+    for (let i = 0; i < 3; i++) { const o = new THREE.Mesh(new THREE.TorusGeometry(0.45,0.025,8,32), om); o.rotation.x = Math.PI/2; o.rotation.y = i*Math.PI/3; ig.add(o); }
+    const em = new THREE.MeshStandardMaterial({ color:0x38bdf8, emissive:0x38bdf8, emissiveIntensity:0.8 });
+    [[0.45,0,0],[-0.45,0,0],[0,0,0.45],[0,0,-0.45]].forEach(function(p) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.07,8,8), em); e.position.set(p[0],p[1],p[2]); ig.add(e); });
+  } else if (stage.icon === "tubes") {
+    const tc = [0xfbbf24,0x38bdf8,0xec4899];
+    for (let i = 0; i < 3; i++) {
+      const t = new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.08,0.7,12,1,true), new THREE.MeshPhysicalMaterial({ color:0xffffff, transparent:true, opacity:0.4, roughness:0.1, metalness:0.1, side:THREE.DoubleSide }));
+      t.position.set(-0.25+i*0.25,0.35,0); ig.add(t);
+      const lq = new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,0.4,12), new THREE.MeshStandardMaterial({ color:tc[i], emissive:tc[i], emissiveIntensity:0.4, roughness:0.3 }));
+      lq.position.set(-0.25+i*0.25,0.25,0); ig.add(lq);
+    }
+    const st = new THREE.Mesh(new THREE.BoxGeometry(0.8,0.15,0.4), new THREE.MeshStandardMaterial({ color:0x64748b, metalness:0.6, roughness:0.3 }));
+    st.position.y = 0.08; ig.add(st);
+  } else if (stage.icon === "molecule") {
+    const ac = [0x10b981,0x38bdf8,0xec4899];
+    const pp = [[-0.3,0.1,0],[0.3,0.1,0],[0,0.5,0]];
+    for (let i = 0; i < 3; i++) { const a = new THREE.Mesh(new THREE.SphereGeometry(0.18,16,16), new THREE.MeshStandardMaterial({ color:ac[i], emissive:ac[i], emissiveIntensity:0.5, roughness:0.3, metalness:0.3 })); a.position.set(pp[i][0],pp[i][1],pp[i][2]); ig.add(a); }
+    const bm = new THREE.MeshStandardMaterial({ color:0xe2e8f0, roughness:0.4 });
+    const b1 = new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,0.6,8), bm); b1.rotation.z = Math.PI/2; b1.position.set(0,0.1,0); ig.add(b1);
+    const b2 = new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,0.5,8), bm); b2.rotation.z = -Math.PI/4; b2.position.set(-0.15,0.3,0); ig.add(b2);
+    const b3 = new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,0.5,8), bm); b3.rotation.z = Math.PI/4; b3.position.set(0.15,0.3,0); ig.add(b3);
+  } else if (stage.icon === "crystal") {
+    const c = new THREE.Mesh(new THREE.OctahedronGeometry(0.45,0), new THREE.MeshPhysicalMaterial({ color:0xa855f7, emissive:0xa855f7, emissiveIntensity:0.5, roughness:0.1, metalness:0.3, transparent:true, opacity:0.9 }));
+    c.scale.set(0.8,1.2,0.8); c.position.y = 0.4; ig.add(c);
+  }
+  g.add(ig);
+
+  const np = new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.35,0.12,24), new THREE.MeshStandardMaterial({ color:0x7c3aed, emissive:0x7c3aed, emissiveIntensity:0.4, roughness:0.3 }));
+  np.rotation.x = Math.PI/2; np.position.set(0,0.65,1.05); g.add(np);
+  const nc = document.createElement('canvas'); nc.width = 128; nc.height = 128;
+  const nctx = nc.getContext('2d');
+  nctx.fillStyle = '#ffffff'; nctx.font = 'bold 90px Tahoma, Arial'; nctx.textAlign = 'center'; nctx.textBaseline = 'middle';
+  nctx.fillText(stage.num.toString(), 64, 64);
+  const nt = new THREE.CanvasTexture(nc);
+  const nf = new THREE.Mesh(new THREE.PlaneGeometry(0.55,0.55), new THREE.MeshBasicMaterial({ map:nt, transparent:true }));
+  nf.position.set(0,0.65,1.12); g.add(nf);
+
+  for (let i = 0; i < 3; i++) {
+    const sc = document.createElement('canvas'); sc.width = 128; sc.height = 128;
+    const sctx = sc.getContext('2d');
+    sctx.fillStyle = '#fbbf24'; sctx.font = 'bold 100px Tahoma, Arial'; sctx.textAlign = 'center'; sctx.textBaseline = 'middle';
+    sctx.fillText('★', 64, 64);
+    const stex = new THREE.CanvasTexture(sc);
+    const star = new THREE.Mesh(new THREE.PlaneGeometry(0.28,0.28), new THREE.MeshBasicMaterial({ map:stex, transparent:true }));
+    star.position.set(-0.35+i*0.35, 0.65, 1.15); g.add(star);
+  }
+
+  // اسم مرحله بالای سکو
+  const tc = document.createElement('canvas'); tc.width = 512; tc.height = 96;
+  const tctx = tc.getContext('2d');
+  tctx.fillStyle = 'rgba(15,23,42,0.92)';
+  const r = 24;
+  tctx.beginPath();
+  tctx.moveTo(r,0); tctx.lineTo(512-r,0);
+  tctx.quadraticCurveTo(512,0,512,r);
+  tctx.lineTo(512,96-r);
+  tctx.quadraticCurveTo(512,96,512-r,96);
+  tctx.lineTo(r,96);
+  tctx.quadraticCurveTo(0,96,0,96-r);
+  tctx.lineTo(0,r);
+  tctx.quadraticCurveTo(0,0,r,0);
+  tctx.closePath(); tctx.fill();
+  tctx.strokeStyle = '#' + stage.color.toString(16).padStart(6,'0');
+  tctx.lineWidth = 4; tctx.stroke();
+  tctx.fillStyle = '#ffffff'; tctx.font = 'bold 44px Tahoma, Arial'; tctx.textAlign = 'center'; tctx.textBaseline = 'middle';
+  tctx.fillText(stage.title, 256, 48);
+  const tt = new THREE.CanvasTexture(tc); tt.anisotropy = 4;
+  const ts = new THREE.Sprite(new THREE.SpriteMaterial({ map:tt, transparent:true, depthTest:false }));
+  ts.position.set(0, 2.9, 0); ts.scale.set(2.4, 0.45, 1); g.add(ts);
+
+  const hit = new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.5,1.5,16), new THREE.MeshBasicMaterial({ transparent:true, opacity:0 }));
+  hit.position.y = 0.75;
+  hit.userData = { type:"platform", stage:stage };
+  g.add(hit);
+
+  const pL = new THREE.PointLight(stage.color, 0.8, 6); pL.position.y = 1.5; g.add(pL);
+  mapScene.add(g);
+  mapPlatforms.push({ group:g, stage:stage, mesh:hit });
+}
+
+function makeMapScientist() {
+  const g = new THREE.Group(); g.position.set(STAGES[0].pos.x, 0, STAGES[0].pos.z);
+  const lm = new THREE.MeshStandardMaterial({ color:0x1e293b, roughness:0.7 });
+  const lL = new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.1,0.5,8), lm); lL.position.set(-0.12,0.25,0); g.add(lL);
+  const lR = new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.1,0.5,8), lm); lR.position.set(0.12,0.25,0); g.add(lR);
+  const bd = new THREE.Mesh(new THREE.CylinderGeometry(0.25,0.3,0.7,12), new THREE.MeshStandardMaterial({ color:0xf8fafc, roughness:0.5 })); bd.position.y = 0.85; g.add(bd);
+  const hd = new THREE.Mesh(new THREE.SphereGeometry(0.24,16,16), new THREE.MeshStandardMaterial({ color:0xfde68a, roughness:0.6 })); hd.position.y = 1.4; g.add(hd);
+  const hm = new THREE.MeshStandardMaterial({ color:0x7c2d12, roughness:0.7 });
+  const ht = new THREE.Mesh(new THREE.SphereGeometry(0.26,16,16,0,Math.PI*2,0,Math.PI/2), hm); ht.position.y = 1.45; g.add(ht);
+  const pt = new THREE.Mesh(new THREE.SphereGeometry(0.15,12,12), hm); pt.position.set(0,1.35,-0.3); pt.scale.set(1,1.4,1); g.add(pt);
+  const em = new THREE.MeshStandardMaterial({ color:0x0f172a });
+  const eL = new THREE.Mesh(new THREE.SphereGeometry(0.04,8,8), em); eL.position.set(-0.08,1.42,0.21); g.add(eL);
+  const eR = new THREE.Mesh(new THREE.SphereGeometry(0.04,8,8), em); eR.position.set(0.08,1.42,0.21); g.add(eR);
+  const bw = new THREE.Mesh(new THREE.TorusGeometry(0.1,0.04,8,16), new THREE.MeshStandardMaterial({ color:0xec4899, roughness:0.5 })); bw.position.set(-0.2,1.65,0.1); bw.rotation.y = Math.PI/4; g.add(bw);
+  const am = new THREE.MeshStandardMaterial({ color:0xf8fafc, roughness:0.5 });
+  const aL = new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,0.5,8), am); aL.position.set(-0.35,1.0,0); aL.rotation.z = 0.3; g.add(aL);
+  const aR = new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,0.5,8), am); aR.position.set(0.35,1.0,0); aR.rotation.z = -0.3; g.add(aR);
+  mapScene.add(g);
+  mapScientist = g;
+}
+
+const platformPanel = document.getElementById('platform-panel');
+const panelNum = document.getElementById('panel-num');
+const panelTitle = document.getElementById('panel-title');
+const panelDesc = document.getElementById('panel-desc');
+const panelStars = document.getElementById('panel-stars');
+const panelPlay = document.getElementById('panel-play');
+const panelClose = document.getElementById('panel-close');
+let selectedStage = null;
+
+function onMapPlatformClick(clientX, clientY) {
+  const r = mapRenderer.domElement.getBoundingClientRect();
+  mapNDC.x = ((clientX - r.left) / r.width) * 2 - 1;
+  mapNDC.y = -((clientY - r.top) / r.height) * 2 + 1;
+  mapRaycaster.setFromCamera(mapNDC, mapCamera);
+  const hits = mapRaycaster.intersectObjects(mapScene.children, true);
+  for (let i = 0; i < hits.length; i++) {
+    let o = hits[i].object;
+    while (o && !o.userData.type) o = o.parent;
+    if (o && o.userData.type === 'platform') { showPlatformPanel(o.userData.stage); return; }
+  }
+}
+
+function showPlatformPanel(stage) {
+  selectedStage = stage;
+  panelNum.textContent = 'مرحله ' + stage.num;
+  panelTitle.textContent = stage.title;
+  panelDesc.textContent = stage.desc;
+  let sh = '';
+  for (let i = 0; i < 3; i++) sh += i < stage.stars ? '<span>★</span>' : '<span class="empty">★</span>';
+  panelStars.innerHTML = sh;
+  platformPanel.classList.add('show');
+}
+panelClose.addEventListener('click', function() { platformPanel.classList.remove('show'); });
+panelPlay.addEventListener('click', function() {
+  if (!selectedStage) return;
+  platformPanel.classList.remove('show');
+  showStageIntro(selectedStage.id);
+});
+
+const stageIntro = document.getElementById('stage-intro');
+const introNum = document.getElementById('intro-num');
+const introTitle = document.getElementById('intro-title');
+const introText = document.getElementById('intro-text');
+const introStart = document.getElementById('intro-start');
+
+function showStageIntro(stageId) {
+  const st = STAGES[stageId];
+  pendingStageId = stageId;
+  introNum.textContent = 'مرحله ' + st.num;
+  introTitle.textContent = st.title;
+  introText.innerHTML = st.intro;
+  stageIntro.classList.add('show');
+}
+
+introStart.addEventListener('click', function() {
+  stageIntro.classList.remove('show');
+  startGame(pendingStageId);
+});
+
+// ============ تغییر بین حالت‌ها ============
+function setMode(mode) {
+  currentMode = mode;
+  if (mode === 'map') {
+    mapContainer.classList.add('active');
+    gameContainer.classList.remove('active');
+    document.getElementById('map-hud').classList.add('show');
+    document.getElementById('game-hud').classList.remove('show');
+  } else {
+    mapContainer.classList.remove('active');
+    gameContainer.classList.add('active');
+    document.getElementById('map-hud').classList.remove('show');
+    document.getElementById('game-hud').classList.add('show');
+  }
+}
+
+function startGame(stageId) {
+  setMode('game');
+  document.getElementById('welcome').classList.remove('show');
+  if (!gameInitialized) {
+    buildGameScene();
+    gameInitialized = true;
+  }
+  setupGameStage(stageId);
+}
+
+function buildGameScene() {
+  gameScene = new THREE.Scene();
+  gameScene.background = new THREE.Color(0x0b1220);
+  gameScene.fog = new THREE.Fog(0x0b1220, 70, 180);
+  gameCamera = new THREE.PerspectiveCamera(65, innerWidth/innerHeight, 0.1, 300);
+  gameRenderer = new THREE.WebGLRenderer({ antialias:true });
+  gameRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  gameRenderer.setSize(innerWidth, innerHeight);
+  gameContainer.innerHTML = '';
+  gameContainer.appendChild(gameRenderer.domElement);
+
+  gameScene.add(new THREE.HemisphereLight(0x93c5fd, 0x0f172a, 1.0));
+  const dl = new THREE.DirectionalLight(0xffffff, 0.9); dl.position.set(10,20,12); gameScene.add(dl);
+
+  const ROOM = { w:22, d:18, h:7 };
+  gameObjects.ROOM = ROOM;
+  // کف پیش‌فرض تا زمان بارگذاری مدل GLB؛ در صورت خطای بارگذاری باقی می‌ماند.
+  const fallbackFloor = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.w, ROOM.d), new THREE.MeshStandardMaterial({ color:0x1e293b, roughness:0.9, side:THREE.DoubleSide }));
+  fallbackFloor.rotation.x = -Math.PI/2; gameScene.add(fallbackFloor);
+
+  // بارگذاری مدل کف آزمایشگاه از فایل model.glb (ابعاد مدل به اتاق تنظیم می‌شود).
+  const gltfLoader = new THREE.GLTFLoader();
+  gltfLoader.load('./model.glb', function(gltf) {
+    const floorModel = gltf.scene;
+    const box = new THREE.Box3().setFromObject(floorModel);
+    const size = box.getSize(new THREE.Vector3());
+    const center = box.getCenter(new THREE.Vector3());
+    floorModel.position.x -= center.x;
+    floorModel.position.z -= center.z;
+    floorModel.position.y -= box.min.y;
+    floorModel.scale.set(ROOM.w / (size.x || 1), 1, ROOM.d / (size.z || 1));
+    floorModel.traverse(function(o) {
+      if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
+    });
+    gameScene.add(floorModel);
+    gameObjects.floorModel = floorModel;
+    gameScene.remove(fallbackFloor);
+  }, undefined, function(err) {
+    console.warn('بارگذاری model.glb ناموفق بود؛ کف پیش‌فرض حفظ شد.', err);
+  });
+
+  const bm = new THREE.LineBasicMaterial({ color:0x475569 });
+  const bp = [new THREE.Vector3(-ROOM.w/2,0.05,-ROOM.d/2), new THREE.Vector3(ROOM.w/2,0.05,-ROOM.d/2), new THREE.Vector3(ROOM.w/2,0.05,ROOM.d/2), new THREE.Vector3(-ROOM.w/2,0.05,ROOM.d/2), new THREE.Vector3(-ROOM.w/2,0.05,-ROOM.d/2)];
+  gameScene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(bp), bm));
+
+  const tableY = 1.6;
+  gameObjects.tableY = tableY;
+
+  // میز مرکزی
+  const tableGroup = new THREE.Group(); gameScene.add(tableGroup);
+  const tableTop = new THREE.Mesh(new THREE.BoxGeometry(9,0.2,4), new THREE.MeshStandardMaterial({ color:0x475569, roughness:0.5, metalness:0.3 }));
+  tableTop.position.set(0,tableY,0); tableGroup.add(tableTop);
+  const legMat = new THREE.MeshStandardMaterial({ color:0x334155, metalness:0.5, roughness:0.5 });
+  gameObjects.legMat = legMat;
+  [[-4.2,-1.7],[-4.2,1.7],[4.2,-1.7],[4.2,1.7]].forEach(function(p) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.25,tableY,0.25), legMat);
+    leg.position.set(p[0], tableY/2, p[1]); tableGroup.add(leg);
+  });
+  gameObjects.tableGroup = tableGroup;
+
+  // میز بزرگ مرحله ۲
+  const bigTableGroup = new THREE.Group(); bigTableGroup.visible = false; gameScene.add(bigTableGroup);
+  const bigTop = new THREE.Mesh(new THREE.BoxGeometry(11,0.2,6), new THREE.MeshStandardMaterial({ color:0x475569, roughness:0.5, metalness:0.3 }));
+  bigTop.position.set(0,tableY,0); bigTableGroup.add(bigTop);
+  [[-5,-2.5],[-5,2.5],[5,-2.5],[5,2.5]].forEach(function(p) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.3,tableY,0.3), legMat);
+    leg.position.set(p[0], tableY/2, p[1]); bigTableGroup.add(leg);
+  });
+  gameObjects.bigTableGroup = bigTableGroup;
+
+  // بارگذاری میز مرکزی از ctable.glb؛ میزهای ساده قبلی در صورت موفقیت مخفی می‌شوند.
+  gltfLoader.load('./ctable.glb', function(gltf) {
+    function addCentralTableModel(targetGroup, targetWidth, targetDepth) {
+      const model = gltf.scene.clone(true);
+      const bounds = new THREE.Box3().setFromObject(model);
+      const size = bounds.getSize(new THREE.Vector3());
+      const center = bounds.getCenter(new THREE.Vector3());
+      const targetHeight = tableY;
+      const sx = targetWidth / (size.x || 1);
+      const sy = targetHeight / (size.y || 1);
+      const sz = targetDepth / (size.z || 1); // حفظ تناسب عرض وعمق مدل میز
+      model.scale.set(sx, sy, sz);
+      model.position.set(-center.x * sx, -bounds.min.y * sy, -center.z * sz);
+      model.traverse(function(o) {
+        if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
+      });
+      const holder = new THREE.Group();
+      holder.add(model);
+      holder.userData.isGLBCentralTable = true;
+      targetGroup.add(holder);
+      targetGroup.children.forEach(function(child) {
+        if (child !== holder) child.visible = false;
+      });
+    }
+    addCentralTableModel(tableGroup, 9, 4);
+    addCentralTableModel(bigTableGroup, 11, 6);
+    gameObjects.centralTableGLBLoaded = true;
+  }, undefined, function(err) {
+    console.warn('بارگذاری ctable.glb ناموفق بود؛ میزهای پیش‌فرض حفظ شدند.', err);
+  });
+
+  // حوضچه مرحله ۳
+  const poolGroup = new THREE.Group(); poolGroup.visible = false; gameScene.add(poolGroup);
+  const POOL_SIZE = 8, POOL_DEPTH = 0.5, WATER_Y = 0.15;
+  gameObjects.POOL_SIZE = POOL_SIZE; gameObjects.WATER_Y = WATER_Y;
+  const pFloor = new THREE.Mesh(new THREE.BoxGeometry(POOL_SIZE,0.2,POOL_SIZE), new THREE.MeshStandardMaterial({ color:0x1e3a5f, roughness:0.8, metalness:0.1 }));
+  pFloor.position.set(0,0.1,0); poolGroup.add(pFloor);
+  const wm = new THREE.MeshStandardMaterial({ color:0x475569, roughness:0.5, metalness:0.3 });
+  const wB = new THREE.Mesh(new THREE.BoxGeometry(POOL_SIZE,POOL_DEPTH,0.2), wm); wB.position.set(0,POOL_DEPTH/2,-POOL_SIZE/2); poolGroup.add(wB);
+  const wF = new THREE.Mesh(new THREE.BoxGeometry(POOL_SIZE,POOL_DEPTH,0.2), wm); wF.position.set(0,POOL_DEPTH/2,POOL_SIZE/2); poolGroup.add(wF);
+  const wL = new THREE.Mesh(new THREE.BoxGeometry(0.2,POOL_DEPTH,POOL_SIZE), wm); wL.position.set(-POOL_SIZE/2,POOL_DEPTH/2,0); poolGroup.add(wL);
+  const wR = new THREE.Mesh(new THREE.BoxGeometry(0.2,POOL_DEPTH,POOL_SIZE), wm); wR.position.set(POOL_SIZE/2,POOL_DEPTH/2,0); poolGroup.add(wR);
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(POOL_SIZE-0.5,POOL_SIZE-0.5), new THREE.MeshPhysicalMaterial({ color:0x38bdf8, transparent:true, opacity:0.5, roughness:0.1, metalness:0.3, transmission:0.3 }));
+  water.rotation.x = -Math.PI/2; water.position.set(0,WATER_Y,0); poolGroup.add(water);
+  const prm = new THREE.MeshStandardMaterial({ color:0x64748b, roughness:0.4, metalness:0.5 });
+  const rg = new THREE.BoxGeometry(POOL_SIZE+0.4,0.1,0.3);
+  const rB = new THREE.Mesh(rg, prm); rB.position.set(0,POOL_DEPTH+0.05,-POOL_SIZE/2-0.15); poolGroup.add(rB);
+  const rF = new THREE.Mesh(rg, prm); rF.position.set(0,POOL_DEPTH+0.05,POOL_SIZE/2+0.15); poolGroup.add(rF);
+  const rg2 = new THREE.BoxGeometry(0.3,0.1,POOL_SIZE+0.4);
+  const rL = new THREE.Mesh(rg2, prm); rL.position.set(-POOL_SIZE/2-0.15,POOL_DEPTH+0.05,0); poolGroup.add(rL);
+  const rR = new THREE.Mesh(rg2, prm); rR.position.set(POOL_SIZE/2+0.15,POOL_DEPTH+0.05,0); poolGroup.add(rR);
+  const pHit = new THREE.Mesh(new THREE.CylinderGeometry(POOL_SIZE/2,POOL_SIZE/2,0.3,16), new THREE.MeshBasicMaterial({ transparent:true, opacity:0 }));
+  pHit.position.set(0,0.3,0); pHit.userData = { type:"pool" }; poolGroup.add(pHit);
+  gameObjects.poolGroup = poolGroup; gameObjects.poolHit = pHit;
+
+  // سینی‌ها
+  const traysGroup = new THREE.Group(); traysGroup.visible = false; gameScene.add(traysGroup);
+  [{x:0,z:-6},{x:0,z:6},{x:-6,z:0},{x:6,z:0}].forEach(function(tp) {
+    const tray = new THREE.Group(); tray.position.set(tp.x,0,tp.z);
+    const s = new THREE.Mesh(new THREE.BoxGeometry(2.5,0.1,1.5), new THREE.MeshStandardMaterial({ color:0x94a3b8, roughness:0.3, metalness:0.7 }));
+    s.position.y = 0.8; tray.add(s);
+    [[-1,-0.6],[-1,0.6],[1,-0.6],[1,0.6]].forEach(function(p) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.12,0.8,0.12), legMat);
+      leg.position.set(p[0], 0.4, p[1]); tray.add(leg);
+    });
+    traysGroup.add(tray);
+  });
+  gameObjects.traysGroup = traysGroup;
+
+  // میزهای جانبی
+  const sideTablesGroup = new THREE.Group(); gameScene.add(sideTablesGroup);
+  const sideTableY = 1.0; gameObjects.sideTableY = sideTableY;
+  function makeSideTable(x, z, w, d) {
+    const g = new THREE.Group(); g.position.set(x,0,z);
+    const top = new THREE.Mesh(new THREE.BoxGeometry(w,0.15,d), new THREE.MeshStandardMaterial({ color:0x475569, roughness:0.5, metalness:0.3 }));
+    top.position.y = sideTableY; g.add(top);
+    const hw = w/2-0.2, hd = d/2-0.2;
+    [[-hw,-hd],[-hw,hd],[hw,-hd],[hw,hd]].forEach(function(p) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.18,sideTableY,0.18), legMat);
+      leg.position.set(p[0], sideTableY/2, p[1]); g.add(leg);
+    });
+    sideTablesGroup.add(g);
+  }
+  makeSideTable(-8, 0, 2.4, 6);
+  makeSideTable( 8, 0, 2.4, 6);
+  gameObjects.sideTablesGroup = sideTablesGroup;
+
+  // بشرها
+  beakers = [];
+  beakersGroup = new THREE.Group(); gameScene.add(beakersGroup);
+  function makeBeaker(x, z, mi) {
+    const g = new THREE.Group(); g.position.set(x, tableY+0.1, z);
+    const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.38,0.95,20,1,true), new THREE.MeshPhysicalMaterial({ color:0xffffff, transparent:true, opacity:0.18, roughness:0.1, metalness:0, side:THREE.DoubleSide }));
+    glass.position.y = 0.475; g.add(glass);
+    const btm = new THREE.Mesh(new THREE.CircleGeometry(0.38,20), new THREE.MeshPhysicalMaterial({ color:0xffffff, transparent:true, opacity:0.25, side:THREE.DoubleSide }));
+    btm.rotation.x = -Math.PI/2; btm.position.y = 0.01; g.add(btm);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.42,0.03,8,20), new THREE.MeshStandardMaterial({ color:0xcbd5e1, metalness:0.6, roughness:0.3 }));
+    rim.rotation.x = Math.PI/2; rim.position.y = 0.95; g.add(rim);
+    const liquid = new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.33,0.01,20), new THREE.MeshStandardMaterial({ color:0x38bdf8, transparent:true, opacity:0.7, roughness:0.2, metalness:0.1 }));
+    liquid.position.y = 0.05; liquid.visible = false; g.add(liquid);
+    const solid = new THREE.Mesh(new THREE.BoxGeometry(0.4,0.18,0.4), new THREE.MeshStandardMaterial({ color:0x9ca3af, roughness:0.6, metalness:0.4 }));
+    solid.position.y = 0.09; solid.visible = false; g.add(solid);
+    const precip = new THREE.Mesh(new THREE.CylinderGeometry(0.32,0.30,0.08,20), new THREE.MeshStandardMaterial({ color:0xffffff, roughness:0.8 }));
+    precip.position.y = 0.06; precip.visible = false; g.add(precip);
+    const md = new THREE.Mesh(new THREE.SphereGeometry(0.15,12,12), new THREE.MeshStandardMaterial({ color:0xb45309, roughness:0.4, metalness:0.7, emissive:0xb45309, emissiveIntensity:0.2 }));
+    md.position.set(0,0.25,0); md.visible = false; g.add(md);
+    const ls = makeTextSprite(""); ls.position.set(0,1.55,0); ls.scale.set(1.4,0.45,1); ls.visible = false; g.add(ls);
+    const si = makeSparkIndicator(); si.position.set(0,-0.35,0.15); si.visible = false; g.add(si);
+    const phi = makePHIndicator(); phi.position.set(0,1.55,0); phi.visible = false; g.add(phi);
+    const sb = makeStepBadge(); sb.position.set(0,1.55,0); sb.scale.set(1.1,0.4,1); sb.visible = false; g.add(sb);
+    g.userData = { type:"beaker", missionIdx:mi, contents:[], liquid:liquid, solid:solid, precip:precip, metalDeposit:md, labelSprite:ls, sparkIndicator:si, phIndicator:phi, stepBadge:sb, completed:false };
+    beakersGroup.add(g); beakers.push(g); return g;
+  }
+  makeBeaker(-3.3,0,0); makeBeaker(-1.1,0,1); makeBeaker(1.1,0,2); makeBeaker(3.3,0,3);
+
+  // ارلن‌ها
+  bottlesByStage = [[],[],[],[],[]];
+  function makeReagentFlask(ck, co, x, y, z, ry, stg, pg) {
+    const g = new THREE.Group(); g.position.set(x,y,z); g.rotation.y = ry;
+    const st = co.state;
+    const isL = st === "liquid", isG = st === "gas", isS = st === "solid";
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.28,0.5,16,1,true), new THREE.MeshPhysicalMaterial({ color:co.color, transparent:true, opacity: isG?0.35:0.7, roughness:0.15, metalness:0.1, side:THREE.DoubleSide, emissive:co.color, emissiveIntensity: isG?0.3:0.15 }));
+    body.position.y = 0.25; g.add(body);
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,0.22,16,1,true), new THREE.MeshPhysicalMaterial({ color:co.color, transparent:true, opacity: isG?0.35:0.75, roughness:0.15, metalness:0.1, side:THREE.DoubleSide }));
+    neck.position.y = 0.61; g.add(neck);
+    const btm = new THREE.Mesh(new THREE.CircleGeometry(0.28,16), new THREE.MeshPhysicalMaterial({ color:co.color, transparent:true, opacity:0.8, side:THREE.DoubleSide }));
+    btm.rotation.x = -Math.PI/2; btm.position.y = 0.01; g.add(btm);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.09,0.02,8,16), new THREE.MeshStandardMaterial({ color:0xcbd5e1, metalness:0.6, roughness:0.3 }));
+    rim.rotation.x = Math.PI/2; rim.position.y = 0.72; g.add(rim);
+    if (isL) { const lq = new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.25,0.35,16), new THREE.MeshStandardMaterial({ color:co.color, roughness:0.3, metalness:0.1, emissive:co.color, emissiveIntensity:0.25, transparent:true, opacity:0.85 })); lq.position.y = 0.2; g.add(lq); }
+    else if (isS) {
+      const sm = new THREE.MeshStandardMaterial({ color:co.color, roughness:0.5, metalness:0.5 });
+      for (let i = 0; i < 5; i++) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.1+Math.random()*0.06,0.08,0.1+Math.random()*0.06), sm); p.position.set((Math.random()-0.5)*0.25, 0.05+Math.random()*0.1, (Math.random()-0.5)*0.25); p.rotation.set(Math.random()*Math.PI,Math.random()*Math.PI,Math.random()*Math.PI); g.add(p); }
+    } else if (isG) {
+      const gm = new THREE.MeshBasicMaterial({ color:co.color, transparent:true, opacity:0.6 });
+      for (let i = 0; i < 8; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.04,6,6), gm); b.position.set((Math.random()-0.5)*0.25, 0.15+Math.random()*0.4, (Math.random()-0.5)*0.25); g.add(b); }
+    }
+    const c = document.createElement('canvas'); c.width = 256; c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0,0,256,128);
+    ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 6; ctx.strokeRect(3,3,250,122);
+    ctx.fillStyle = '#0f172a'; ctx.font = 'bold 64px Tahoma, Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(co.sym, 128, 52);
+    ctx.font = 'bold 20px Tahoma, Arial'; ctx.fillStyle = '#334155'; ctx.fillText(co.name, 128, 102);
+    const t = new THREE.CanvasTexture(c); t.anisotropy = 4;
+    const lm = new THREE.MeshBasicMaterial({ map:t, side:THREE.FrontSide });
+    const lg = new THREE.PlaneGeometry(0.42,0.21);
+    const l1 = new THREE.Mesh(lg, lm); l1.position.set(0,0.28,0.29); g.add(l1);
+    const l2 = new THREE.Mesh(lg, lm); l2.position.set(0,0.28,-0.29); l2.rotation.y = Math.PI; g.add(l2);
+    const l3 = new THREE.Mesh(lg, lm); l3.position.set(-0.29,0.28,0); l3.rotation.y = -Math.PI/2; g.add(l3);
+    const l4 = new THREE.Mesh(lg, lm); l4.position.set(0.29,0.28,0); l4.rotation.y = Math.PI/2; g.add(l4);
+    if (co.kind && KIND_LABELS[co.kind]) { const kl = makeKindLabel(KIND_LABELS[co.kind], KIND_COLORS[co.kind]); kl.position.set(0,-0.15,0); kl.scale.set(1.4,0.35,1); g.add(kl); }
+    if (co.ions) { const il = makeIonLabel(co.ions); il.position.set(0,-0.45,0); il.scale.set(1.6,0.32,1); g.add(il); }
+    g.userData = { type:"bottle", chemKey:ck, baseRotY:ry, stage:stg };
+    pg.add(g); bottlesByStage[stg].push(g); return g;
+  }
+  const bY1 = sideTableY + 0.1;
+  makeReagentFlask("AgNO3", CHEMICALS_S1.AgNO3, -8, bY1, -2.2, 0, 0, sideTablesGroup);
+  makeReagentFlask("NaCl", CHEMICALS_S1.NaCl, -8, bY1, -0.8, 0, 0, sideTablesGroup);
+  makeReagentFlask("PbNO3_2", CHEMICALS_S1.PbNO3_2, -8, bY1, 0.8, 0, 0, sideTablesGroup);
+  makeReagentFlask("KI", CHEMICALS_S1.KI, -8, bY1, 2.2, 0, 0, sideTablesGroup);
+  makeReagentFlask("CuSO4", CHEMICALS_S1.CuSO4, 8, bY1, -2.2, 0, 0, sideTablesGroup);
+  makeReagentFlask("NaOH", CHEMICALS_S1.NaOH, 8, bY1, -0.8, 0, 0, sideTablesGroup);
+  makeReagentFlask("BaCl2", CHEMICALS_S1.BaCl2, 8, bY1, 0.8, 0, 0, sideTablesGroup);
+  makeReagentFlask("Na2SO4", CHEMICALS_S1.Na2SO4, 8, bY1, 2.2, 0, 0, sideTablesGroup);
+
+  const bY2 = tableY + 0.1;
+  makeReagentFlask("Fe", CHEMICALS_S2.Fe, -3.5, bY2, -1.8, 0, 1, bigTableGroup);
+  makeReagentFlask("Cu", CHEMICALS_S2.Cu, -1.2, bY2, -1.8, 0, 1, bigTableGroup);
+  makeReagentFlask("C", CHEMICALS_S2.C, 1.2, bY2, -1.8, 0, 1, bigTableGroup);
+  makeReagentFlask("Mg", CHEMICALS_S2.Mg, 3.5, bY2, -1.8, 0, 1, bigTableGroup);
+  makeReagentFlask("O2", CHEMICALS_S2.O2, 0, bY2, 1.8, Math.PI, 1, bigTableGroup);
+
+  const bY3 = 0.9;
+  makeReagentFlask("K", CHEMICALS_S3.K, -1.0, bY3, -6, 0, 2, traysGroup);
+  makeReagentFlask("Na", CHEMICALS_S3.Na, 0.0, bY3, 6, Math.PI, 2, traysGroup);
+  makeReagentFlask("Ca", CHEMICALS_S3.Ca, 6, bY3, 0, Math.PI/2, 2, traysGroup);
+  makeReagentFlask("Li", CHEMICALS_S3.Li, -6, bY3, 0, -Math.PI/2, 2, traysGroup);
+
+  makeReagentFlask("HCl", CHEMICALS_S4.HCl, -8, bY1, -1.5, 0, 3, sideTablesGroup);
+  makeReagentFlask("CH3COOH", CHEMICALS_S4.CH3COOH, -8, bY1, 1.5, 0, 3, sideTablesGroup);
+  makeReagentFlask("NaOH", CHEMICALS_S4.NaOH, 8, bY1, -1.5, 0, 3, sideTablesGroup);
+  makeReagentFlask("NH3", CHEMICALS_S4.NH3, 8, bY1, 1.5, 0, 3, sideTablesGroup);
+
+  makeReagentFlask("Fe", CHEMICALS_S5.Fe, -8, bY1, -2.0, 0, 4, sideTablesGroup);
+  makeReagentFlask("Zn", CHEMICALS_S5.Zn, -8, bY1, -0.7, 0, 4, sideTablesGroup);
+  makeReagentFlask("Cu", CHEMICALS_S5.Cu, -8, bY1, 0.7, 0, 4, sideTablesGroup);
+  makeReagentFlask("Mg", CHEMICALS_S5.Mg, -8, bY1, 2.0, 0, 4, sideTablesGroup);
+  makeReagentFlask("CuSO4", CHEMICALS_S5.CuSO4, 8, bY1, -1.5, 0, 4, sideTablesGroup);
+  makeReagentFlask("AgNO3", CHEMICALS_S5.AgNO3, 8, bY1, 0.0, 0, 4, sideTablesGroup);
+  makeReagentFlask("ZnSO4", CHEMICALS_S5.ZnSO4, 8, bY1, 1.5, 0, 4, sideTablesGroup);
+
+  // محیط مرحله ۴: بورت روی میز
+  const titrationGroup = new THREE.Group(); titrationGroup.visible = false; gameScene.add(titrationGroup);
+  gameObjects.titrationGroup = titrationGroup;
+  [-3.3,-1.1,1.1,3.3].forEach(function(bx) {
+    const bG = new THREE.Group(); bG.position.set(bx, tableY+0.1, 0);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.2,0.08,16), new THREE.MeshStandardMaterial({ color:0x334155, metalness:0.7, roughness:0.3 }));
+    base.position.y = 0.04; bG.add(base);
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.025,0.025,2.4,8), new THREE.MeshStandardMaterial({ color:0x64748b, metalness:0.85, roughness:0.2 }));
+    rod.position.y = 1.2; bG.add(rod);
+    const ca = new THREE.Mesh(new THREE.BoxGeometry(0.35,0.04,0.04), new THREE.MeshStandardMaterial({ color:0x64748b, metalness:0.85, roughness:0.2 }));
+    ca.position.set(0.17,2.15,0); bG.add(ca);
+    const jL = new THREE.Mesh(new THREE.BoxGeometry(0.06,0.15,0.06), new THREE.MeshStandardMaterial({ color:0x475569, metalness:0.85, roughness:0.2 }));
+    jL.position.set(0,2.15,0.08); bG.add(jL);
+    const jR = jL.clone(); jR.position.set(0,2.15,-0.08); bG.add(jR);
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.055,1.5,16,1,true), new THREE.MeshPhysicalMaterial({ color:0xffffff, transparent:true, opacity:0.22, roughness:0.05, metalness:0, side:THREE.DoubleSide, transmission:0.5 }));
+    tube.position.set(-0.03,1.85,0); bG.add(tube);
+    const tb = new THREE.Mesh(new THREE.CircleGeometry(0.055,16), new THREE.MeshPhysicalMaterial({ color:0xffffff, transparent:true, opacity:0.3, side:THREE.DoubleSide }));
+    tb.rotation.x = -Math.PI/2; tb.position.set(-0.03,1.1,0); bG.add(tb);
+    for (let i = 0; i <= 15; i++) {
+      const yPos = 1.15 + i * 0.1;
+      const isM = (i % 5 === 0);
+      const mark = new THREE.Mesh(new THREE.BoxGeometry(isM?0.12:0.07, isM?0.012:0.008, 0.008), new THREE.MeshBasicMaterial({ color:0x0f172a }));
+      mark.position.set(-0.08, yPos, 0.05); bG.add(mark);
+    }
+    [0,5,10,15].forEach(function(n) {
+      const yPos = 1.15 + n * 0.1;
+      const c = document.createElement('canvas'); c.width = 64; c.height = 32;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#0f172a'; ctx.font = 'bold 22px Tahoma'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(n.toString(), 32, 16);
+      const t = new THREE.CanvasTexture(c);
+      const np = new THREE.Mesh(new THREE.PlaneGeometry(0.1,0.05), new THREE.MeshBasicMaterial({ map:t, transparent:true }));
+      np.position.set(-0.17, yPos, 0.052); bG.add(np);
+    });
+    const scb = new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,0.12,16), new THREE.MeshStandardMaterial({ color:0xf8fafc, roughness:0.3, metalness:0.1 }));
+    scb.rotation.z = Math.PI/2; scb.position.set(-0.03,1.03,0); bG.add(scb);
+    const handle = new THREE.Mesh(new THREE.BoxGeometry(0.035,0.22,0.035), new THREE.MeshStandardMaterial({ color:0x0ea5e9, roughness:0.3, metalness:0.3, emissive:0x0ea5e9, emissiveIntensity:0.3 }));
+    handle.position.set(-0.03,1.12,0); handle.rotation.x = Math.PI/4; bG.add(handle);
+    const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.015,0.22,16), new THREE.MeshPhysicalMaterial({ color:0xffffff, transparent:true, opacity:0.35, roughness:0.05, metalness:0, side:THREE.DoubleSide }));
+    tip.position.set(-0.03,0.88,0); bG.add(tip);
+    const tipEnd = new THREE.Mesh(new THREE.CylinderGeometry(0.015,0.008,0.1,12), new THREE.MeshPhysicalMaterial({ color:0xffffff, transparent:true, opacity:0.4, roughness:0.05, metalness:0, side:THREE.DoubleSide }));
+    tipEnd.position.set(-0.03,0.72,0); bG.add(tipEnd);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,0.08,16), new THREE.MeshStandardMaterial({ color:0x64748b, metalness:0.6, roughness:0.3 }));
+    cap.position.set(-0.03,2.63,0); bG.add(cap);
+    titrationGroup.add(bG);
+  });
+  const phS = makePHScale(); phS.position.set(0,4.5,-7.5); titrationGroup.add(phS);
+  const phBk = new THREE.Mesh(new THREE.BoxGeometry(8.2,1.2,0.1), new THREE.MeshStandardMaterial({ color:0x1e293b, roughness:0.7 }));
+  phBk.position.set(0,4.5,-7.45); titrationGroup.add(phBk);
+
+  // محیط مرحله ۵: جدول سری فعالیت
+  const activityGroup = new THREE.Group(); activityGroup.visible = false; gameScene.add(activityGroup);
+  gameObjects.activityGroup = activityGroup;
+  const at = makeActivityTable(null); at.anisotropy = 8;
+  const am = new THREE.MeshBasicMaterial({ map:at, transparent:true });
+  const atM = new THREE.Mesh(new THREE.PlaneGeometry(10,3.33), am);
+  atM.position.set(0,4.5,-7.5); activityGroup.add(atM);
+  gameObjects.activityTable = atM;
+  const abk = new THREE.Mesh(new THREE.BoxGeometry(10.2,3.5,0.15), new THREE.MeshStandardMaterial({ color:0x0ea5e9, roughness:0.7, emissive:0x0ea5e9, emissiveIntensity:0.3 }));
+  abk.position.set(0,4.5,-7.45); activityGroup.add(abk);
+
+  // بازیکن
+  const pR = new THREE.Group(); gameScene.add(pR);
+  gameObjects.playerRoot = pR;
+  const bM = new THREE.MeshStandardMaterial({ color:0x38bdf8, roughness:0.5, metalness:0.2 });
+  const pB = new THREE.Mesh(new THREE.CylinderGeometry(0.28,0.28,0.9,12), bM); pB.position.y = 1.05; pR.add(pB);
+  gameObjects.bodyMesh = pB;
+  const hM = new THREE.MeshStandardMaterial({ color:0xfde68a, roughness:0.6 });
+  const pH = new THREE.Mesh(new THREE.SphereGeometry(0.26,16,16), hM); pH.position.y = 1.75; pR.add(pH);
+  const eM = new THREE.MeshStandardMaterial({ color:0x0f172a });
+  const eG = new THREE.SphereGeometry(0.045,8,8);
+  const eL = new THREE.Mesh(eG, eM); eL.position.set(-0.09,1.8,0.23); pR.add(eL);
+  const eR = new THREE.Mesh(eG, eM); eR.position.set(0.09,1.8,0.23); pR.add(eR);
+  const lG = new THREE.CylinderGeometry(0.09,0.09,0.5,8);
+  const lM = new THREE.MeshStandardMaterial({ color:0x1e293b, roughness:0.7 });
+  const lL = new THREE.Mesh(lG, lM); lL.position.set(-0.13,0.25,0); pR.add(lL);
+  const lR = new THREE.Mesh(lG, lM); lR.position.set(0.13,0.25,0); pR.add(lR);
+  gameObjects.legL = lL; gameObjects.legR = lR;
+  const aG = new THREE.CylinderGeometry(0.07,0.07,0.5,8);
+  const aM2 = new THREE.MeshStandardMaterial({ color:0xfde68a, roughness:0.6 });
+  const aL = new THREE.Mesh(aG, aM2); aL.position.set(-0.36,1.15,0); aL.rotation.z = 0.3; pR.add(aL);
+  const aR = new THREE.Mesh(aG, aM2); aR.position.set(0.36,1.15,0); aR.rotation.z = -0.3; pR.add(aR);
+  gameObjects.armR = aR;
+
+  // مدل سه‌بعدی کاراکتر؛ اجزای ساده قبلی فقط به‌عنوان fallback مخفی می‌شوند.
+  pR.children.forEach(function(child) { child.visible = false; });
+  gltfLoader.load('./girl.glb', function(gltf) {
+    const character = gltf.scene;
+    const bounds = new THREE.Box3().setFromObject(character);
+    const size = bounds.getSize(new THREE.Vector3());
+    const center = bounds.getCenter(new THREE.Vector3());
+    // مدل ورودی Z-up است؛ آن را به محور Y-up در Three.js تبدیل می‌کنیم.
+    const wrapper = new THREE.Group();
+    wrapper.add(character);
+    character.rotation.x = 0;
+    character.position.set(-center.x, 0, -center.y);
+    const rotatedBounds = new THREE.Box3().setFromObject(character);
+    const rotatedSize = rotatedBounds.getSize(new THREE.Vector3());
+    const targetHeight = 0.8;
+    const fitScale = targetHeight / (rotatedSize.y || size.z || 1);
+    wrapper.scale.setScalar(fitScale);
+    const fittedBounds = new THREE.Box3().setFromObject(wrapper);
+    wrapper.position.y = -fittedBounds.min.y;
+    wrapper.traverse(function(o) {
+      if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
+    });
+    pR.add(wrapper);
+    gameObjects.characterModel = wrapper;
+  }, undefined, function(err) {
+    console.warn('بارگذاری girl.glb ناموفق بود؛ کاراکتر ساده جایگزین شد.', err);
+    pR.children.forEach(function(child) { child.visible = true; });
+  });
+
+  gameRaycaster = new THREE.Raycaster();
+  gameNDC = new THREE.Vector2();
+
+  setupGameEvents();
+}
+
+function makeActivityTable(hm) {
+  const c = document.createElement('canvas'); c.width = 1536; c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0,0,c.width,c.height);
+  ctx.strokeStyle = '#0ea5e9'; ctx.lineWidth = 12; ctx.strokeRect(6,6,c.width-12,c.height-12);
+  ctx.fillStyle = '#0ea5e9'; ctx.fillRect(0,0,c.width,100);
+  ctx.fillStyle = '#ffffff'; ctx.font = 'bold 64px Tahoma, Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('جدول سری فعالیت فلزها', c.width/2, 55);
+  ctx.fillStyle = '#0f172a'; ctx.font = 'bold 28px Tahoma, Arial';
+  ctx.fillText('فلزِ بالاتر، فلزِ پایین‌تر را از نمکش جابه‌جا می‌کند', c.width/2, 135);
+  const series = ["K","Na","Ca","Mg","Al","Zn","Fe","Ni","Sn","Pb","H","Cu","Ag","Au"];
+  const sx = 60, ex = c.width-60, cw = (ex-sx)/series.length, cy = 180, ch = 140;
+  function gc(i) { const t = i/(series.length-1); return 'rgb('+Math.round(239-t*180)+','+Math.round(68+t*100)+','+Math.round(68+t*180)+')'; }
+  ctx.fillStyle = '#0f172a'; ctx.font = 'bold 36px Tahoma, Arial'; ctx.textAlign = 'center';
+  ctx.fillText('فعال‌ترین', sx+cw/2, cy+ch+45); ctx.fillText('کم‌فعال‌ترین', ex-cw/2, cy+ch+45);
+  ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.moveTo(sx+50, cy+ch+68); ctx.lineTo(ex-50, cy+ch+68); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(ex-50, cy+ch+68); ctx.lineTo(ex-80, cy+ch+53); ctx.lineTo(ex-80, cy+ch+83); ctx.closePath(); ctx.fill();
+  for (let i = 0; i < series.length; i++) {
+    const x = sx + i*cw; const sym = series[i]; const hl = (hm === sym);
+    ctx.fillStyle = hl ? '#22c55e' : gc(i);
+    ctx.fillRect(x+4, cy, cw-8, ch);
+    ctx.strokeStyle = hl ? '#fbbf24' : '#0f172a'; ctx.lineWidth = hl ? 10 : 3;
+    ctx.strokeRect(x+4, cy, cw-8, ch);
+    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 56px Tahoma, Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(sym, x+cw/2, cy+ch/2);
+  }
+  ctx.fillStyle = '#0f172a'; ctx.font = 'bold 24px Tahoma, Arial';
+  ctx.fillText('فلزات بالاتر از هیدروژن (H) با اسیدها واکنش می‌دهند', c.width/2, c.height-40);
+  return new THREE.CanvasTexture(c);
+}
+function updateActivityTable(hm) {
+  if (!gameObjects.activityTable) return;
+  const nt = makeActivityTable(hm); nt.anisotropy = 8;
+  gameObjects.activityTable.material.map.dispose();
+  gameObjects.activityTable.material.map = nt;
+  gameObjects.activityTable.material.needsUpdate = true;
+}
+function makePHScale() {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 128;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#f8fafc'; ctx.fillRect(0,0,c.width,c.height);
+  const colors = ['#dc2626','#ef4444','#f97316','#f59e0b','#eab308','#84cc16','#22c55e','#10b981','#14b8a6','#06b6d4','#0ea5e9','#3b82f6','#6366f1','#8b5cf6','#a855f7'];
+  const bw = c.width-40, bh = 50, bx = 20, by = 30;
+  for (let i = 0; i < colors.length; i++) { const sw = bw/colors.length; ctx.fillStyle = colors[i]; ctx.fillRect(bx+i*sw,by,sw,bh); }
+  ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3; ctx.strokeRect(bx,by,bw,bh);
+  ctx.fillStyle = '#0f172a'; ctx.font = 'bold 16px Tahoma, Arial'; ctx.textAlign = 'center';
+  for (let i = 0; i <= 14; i++) { const sw = bw/15; ctx.fillText(i.toString(), bx+i*sw+sw/2, by+bh+20); }
+  ctx.fillStyle = '#dc2626'; ctx.font = 'bold 14px Tahoma, Arial'; ctx.fillText('اسیدی', bx+100, by+bh+45);
+  ctx.fillStyle = '#10b981'; ctx.fillText('خنثی', bx+bw/2, by+bh+45);
+  ctx.fillStyle = '#a855f7'; ctx.fillText('بازی', bx+bw-100, by+bh+45);
+  const t = new THREE.CanvasTexture(c); t.anisotropy = 8;
+  return new THREE.Mesh(new THREE.PlaneGeometry(8,1), new THREE.MeshBasicMaterial({ map:t, transparent:true }));
+}
+
+// ============ رویدادهای بازی (روی gameContainer) ============
+function setupGameEvents() {
+  const dpMap = { 'dpad-up':'up', 'dpad-down':'down', 'dpad-left':'left', 'dpad-right':'right' };
+  Object.keys(dpMap).forEach(function(id) {
+    const el = document.getElementById(id);
+    const key = dpMap[id];
+    function onDown(e) { e.preventDefault(); moveState[key] = true; el.classList.add('pressed'); }
+    function onUp(e) { if (e) e.preventDefault(); moveState[key] = false; el.classList.remove('pressed'); }
+    el.addEventListener('touchstart', onDown, { passive:false });
+    el.addEventListener('touchend', onUp, { passive:false });
+    el.addEventListener('touchcancel', onUp);
+    el.addEventListener('mousedown', onDown);
+    el.addEventListener('mouseup', onUp);
+    el.addEventListener('mouseleave', onUp);
+  });
+
+  window.addEventListener('keydown', function(e) {
+    if (currentMode !== 'game') return;
+    const k = e.key.toLowerCase();
+    if (k === 'w' || e.key === 'ArrowUp') moveState.up = true;
+    if (k === 's' || e.key === 'ArrowDown') moveState.down = true;
+    if (k === 'a' || e.key === 'ArrowLeft') moveState.left = true;
+    if (k === 'd' || e.key === 'ArrowRight') moveState.right = true;
+  });
+  window.addEventListener('keyup', function(e) {
+    const k = e.key.toLowerCase();
+    if (k === 'w' || e.key === 'ArrowUp') moveState.up = false;
+    if (k === 's' || e.key === 'ArrowDown') moveState.down = false;
+    if (k === 'a' || e.key === 'ArrowLeft') moveState.left = false;
+    if (k === 'd' || e.key === 'ArrowRight') moveState.right = false;
+  });
+
+  // رویدادهای دوربین بازی روی gameContainer
+  gameContainer.addEventListener('mousedown', function(e) {
+    if (e.button === 0) { gameDragging = true; gameLastX = e.clientX; gameLastY = e.clientY; gameMouseMoved = false; }
+  });
+  window.addEventListener('mouseup', function() { gameDragging = false; });
+  gameContainer.addEventListener('mousemove', function(e) {
+    if (!gameDragging) return;
+    const dx = e.clientX - gameLastX, dy = e.clientY - gameLastY;
+    gameLastX = e.clientX; gameLastY = e.clientY;
+    if (cameraMode === 'overview') {
+      overviewCam.yaw -= dx * 0.008;
+      overviewCam.pitch = Math.max(0.3, Math.min(1.4, overviewCam.pitch + dy * 0.005));
+    } else {
+      player.yaw -= dx * 0.006;
+      player.pitch = Math.max(-0.2, Math.min(1.0, player.pitch + dy * 0.004));
+    }
+    if (Math.abs(dx) + Math.abs(dy) > 2) gameMouseMoved = true;
+  });
+  gameContainer.addEventListener('touchstart', function(e) {
+    if (e.touches.length === 1 && !e.target.closest('#dpad') && !e.target.closest('#action-btn') && !e.target.closest('#zoom-btn') && !e.target.closest('#overview-btn') && !e.target.closest('#exit-btn')) {
+      gameTouchId = e.touches[0].identifier;
+      gameLastX = e.touches[0].clientX;
+      gameLastY = e.touches[0].clientY;
+      gameTapStart = { x: e.touches[0].clientX, y: e.touches[0].clientY, time: Date.now(), moved: false };
+    }
+  }, { passive:true });
+  gameContainer.addEventListener('touchmove', function(e) {
+    if (gameTouchId === null) return;
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      const t = e.changedTouches[i];
+      if (t.identifier === gameTouchId) {
+        const dx = t.clientX - gameLastX, dy = t.clientY - gameLastY;
+        gameLastX = t.clientX; gameLastY = t.clientY;
+        if (cameraMode === 'overview') {
+          overviewCam.yaw -= dx * 0.008;
+          overviewCam.pitch = Math.max(0.3, Math.min(1.4, overviewCam.pitch + dy * 0.005));
+        } else {
+          player.yaw -= dx * 0.006;
+          player.pitch = Math.max(-0.2, Math.min(1.0, player.pitch + dy * 0.004));
+        }
+      }
+    }
+    if (gameTapStart) {
+      const t = e.touches[0];
+      if (Math.hypot(t.clientX - gameTapStart.x, t.clientY - gameTapStart.y) > 12) gameTapStart.moved = true;
+    }
+  }, { passive:true });
+  gameContainer.addEventListener('touchend', function(e) {
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      if (e.changedTouches[i].identifier === gameTouchId) gameTouchId = null;
+    }
+    if (gameTapStart) {
+      const t = e.changedTouches[0];
+      const dt = Date.now() - gameTapStart.time;
+      const dist = Math.hypot(t.clientX - gameTapStart.x, t.clientY - gameTapStart.y);
+      if (!gameTapStart.moved && dt < 350 && dist < 12) onGameTap(t.clientX, t.clientY);
+      gameTapStart = null;
+    }
+  });
+  gameContainer.addEventListener('wheel', function(e) {
+    e.preventDefault();
+    if (cameraMode === 'overview') overviewCam.dist = Math.max(10, Math.min(35, overviewCam.dist + e.deltaY * 0.02));
+    else player.camDistTarget = Math.max(player.camDistMin, Math.min(player.camDistMax, player.camDistTarget + e.deltaY * 0.005));
+  }, { passive:false });
+  gameContainer.addEventListener('click', function(e) {
+    if (gameMouseMoved) return;
+    if (e.target.closest('#dpad') || e.target.closest('#action-btn') || e.target.closest('#zoom-btn') || e.target.closest('#overview-btn') || e.target.closest('#exit-btn')) return;
+    onGameTap(e.clientX, e.clientY);
+  });
+
+  document.getElementById('action-btn').addEventListener('click', function(e) {
+    e.stopPropagation();
+    if (!heldChemKey) return;
+    if (stageIndex === 2) {
+      const d = Math.sqrt(player.pos.x*player.pos.x + player.pos.z*player.pos.z);
+      if (d < 6.5) dropInPool(null);
+      else showGameToast('به حوضچه نزدیک‌تر شو', 'bad');
+      return;
+    }
+    let nearest = null, minDist = Infinity;
+    beakers.forEach(function(b) {
+      if (b.userData.completed) return;
+      const d = Math.sqrt(Math.pow(b.position.x-player.pos.x,2) + Math.pow(b.position.z-player.pos.z,2));
+      if (d < minDist) { minDist = d; nearest = b; }
+    });
+    if (nearest && minDist < 6) useOnBeaker(nearest);
+    else if (nearest) showGameToast('به میز نزدیک‌تر شو', 'bad');
+    else showGameToast('همه‌ی بشرها واکنش داده‌اند', 'ok');
+  });
+  document.getElementById('zoom-btn').addEventListener('click', function(e) {
+    e.stopPropagation();
+    if (cameraMode === 'overview') { cameraMode = 'normal'; document.getElementById('overview-btn').classList.remove('active'); }
+    if (gameZoomActive) {
+      player.camDistTarget = 6.5;
+      document.getElementById('zoom-btn').classList.remove('active');
+      gameZoomActive = false;
+    } else {
+      let nearest = null, minD = Infinity;
+      bottlesByStage[stageIndex].forEach(function(b) {
+        if (!b.visible) return;
+        const d = Math.sqrt(Math.pow(b.position.x-player.pos.x,2) + Math.pow(b.position.z-player.pos.z,2));
+        if (d < minD) { minD = d; nearest = b; }
+      });
+      if (nearest && minD < 12) {
+        player.camDistTarget = 2.2;
+        document.getElementById('zoom-btn').classList.add('active');
+        gameZoomActive = true;
+        const dx = nearest.position.x-player.pos.x, dz = nearest.position.z-player.pos.z;
+        player.yaw = Math.atan2(dx, dz); player.pitch = 0.2;
+      } else showGameToast('به مواد نزدیک‌تر شو', 'bad');
+    }
+  });
+  document.getElementById('overview-btn').addEventListener('click', function(e) {
+    e.stopPropagation();
+    if (cameraMode === 'overview') { cameraMode = 'normal'; document.getElementById('overview-btn').classList.remove('active'); }
+    else {
+      cameraMode = 'overview';
+      document.getElementById('overview-btn').classList.add('active');
+      document.getElementById('zoom-btn').classList.remove('active');
+      gameZoomActive = false;
+      player.camDistTarget = 6.5;
+      overviewCam.yaw = 0; overviewCam.pitch = 0.85; overviewCam.dist = 22;
+    }
+  });
+}
+
+function setupGameStage(stageId) {
+  stageIndex = stageId;
+  if (stageIndex === 0) { CHEMICALS = CHEMICALS_S1; MISSIONS = MISSIONS_S1; document.getElementById('stage-label').textContent = '🎯 مرحله ۱ — رسوب‌سازی'; }
+  else if (stageIndex === 1) { CHEMICALS = CHEMICALS_S2; MISSIONS = MISSIONS_S2; document.getElementById('stage-label').textContent = '🔥 مرحله ۲ — سوختن و اکسایش'; }
+  else if (stageIndex === 2) { CHEMICALS = CHEMICALS_S3; MISSIONS = MISSIONS_S3; document.getElementById('stage-label').textContent = '⚡ مرحله ۳ — واکنش‌های قلیایی'; }
+  else if (stageIndex === 3) { CHEMICALS = CHEMICALS_S4; MISSIONS = MISSIONS_S4; document.getElementById('stage-label').textContent = '🧪 مرحله ۴ — اسید و باز'; }
+  else { CHEMICALS = CHEMICALS_S5; MISSIONS = MISSIONS_S5; document.getElementById('stage-label').textContent = '⚙️ مرحله ۵ — جابه‌جایی فلز'; }
+
+  currentMissionIdx = 0;
+  score = 0; discovered = {}; heldChemKey = null;
+  document.getElementById('score').textContent = '0';
+  updateGameHUD();
+
+  gameObjects.sideTablesGroup.visible = false;
+  gameObjects.bigTableGroup.visible = false;
+  gameObjects.poolGroup.visible = false;
+  gameObjects.traysGroup.visible = false;
+  gameObjects.tableGroup.visible = false;
+  gameObjects.titrationGroup.visible = false;
+  gameObjects.activityGroup.visible = false;
+  beakersGroup.visible = false;
+
+  if (stageIndex === 0) {
+    gameObjects.sideTablesGroup.visible = true;
+    gameObjects.tableGroup.visible = true;
+    beakersGroup.visible = true;
+  } else if (stageIndex === 1) {
+    gameObjects.bigTableGroup.visible = true;
+    beakersGroup.visible = true;
+  } else if (stageIndex === 2) {
+    gameObjects.poolGroup.visible = true;
+    gameObjects.traysGroup.visible = true;
+  } else if (stageIndex === 3) {
+    gameObjects.tableGroup.visible = true;
+    gameObjects.titrationGroup.visible = true;
+    gameObjects.sideTablesGroup.visible = true;
+    beakersGroup.visible = true;
+  } else {
+    gameObjects.tableGroup.visible = true;
+    gameObjects.activityGroup.visible = true;
+    gameObjects.sideTablesGroup.visible = true;
+    beakersGroup.visible = true;
+  }
+
+  beakers.forEach(function(b) {
+    b.userData.completed = false;
+    b.userData.contents = [];
+    b.userData.liquid.visible = false;
+    b.userData.solid.visible = false;
+    b.userData.solid.scale.set(1,1,1);
+    b.userData.precip.visible = false;
+    b.userData.liquid.material.emissiveIntensity = 0;
+    b.userData.labelSprite.visible = false;
+    b.userData.sparkIndicator.visible = false;
+    b.userData.phIndicator.visible = false;
+    b.userData.metalDeposit.visible = false;
+    b.userData.stepBadge.visible = false;
+  });
+
+  for (let s = 0; s < 5; s++) {
+    bottlesByStage[s].forEach(function(b) { b.visible = (stageIndex === s); });
+  }
+
+  player.pos.x = 0; player.pos.z = 9;
+  player.yaw = Math.PI; player.bodyYaw = Math.PI;
+  player.pitch = 0.1;
+  player.camDist = 6.5; player.camDistTarget = 6.5;
+  cameraMode = 'normal'; overviewLerp = 0;
+  document.getElementById('overview-btn').classList.remove('active');
+  document.getElementById('zoom-btn').classList.remove('active');
+  gameZoomActive = false;
+  armReach = 0; armTarget = 0;
+  moveState.up = moveState.down = moveState.left = moveState.right = false;
+
+  // پاکسازی ذرات قبلی
+  particleSystems.forEach(function(ps) {
+    try { gameScene.remove(ps.points); ps.geo.dispose(); ps.mat.dispose(); } catch(e) {}
+  });
+  particleSystems = [];
+  shakeAmount = 0;
+
+  updateMission();
+  updateStepGuide();
+}
+
+function updateGameHUD() {
+  document.getElementById('score').textContent = score;
+  if (heldChemKey) {
+    const c = CHEMICALS[heldChemKey];
+    document.getElementById('hand-swatch').textContent = c.sym.slice(0,4);
+    document.getElementById('hand-swatch').style.background = '#' + c.color.toString(16).padStart(6,'0');
+    const sf = c.state === 'liquid' ? 'مایع' : c.state === 'gas' ? 'گاز' : 'جامد';
+    let kf = '';
+    if (c.kind && KIND_LABELS[c.kind]) kf = ' - ' + KIND_LABELS[c.kind];
+    document.getElementById('hand-name').textContent = c.name + ' (' + sf + kf + ')';
+    document.getElementById('action-btn').classList.remove('disabled');
+  } else {
+    document.getElementById('hand-swatch').textContent = '?';
+    document.getElementById('hand-swatch').style.background = '#334155';
+    document.getElementById('hand-name').textContent = 'هیچ‌کدام';
+    document.getElementById('action-btn').classList.add('disabled');
+  }
+}
+function updateMission() {
+  if (currentMissionIdx >= MISSIONS.length) {
+    document.getElementById('mission-title').innerHTML = '🎉 مرحله کامل شد!';
+    updateStepGuide();
+    return;
+  }
+  const m = MISSIONS[currentMissionIdx];
+  const ch = '#' + m.precipColor.toString(16).padStart(6,'0');
+  let mt = m.title;
+  if (stageIndex === 4) mt = m.title + ' — فلزی بالاتر از <span style="color:#fbbf24">' + m.saltMetal + '</span> انتخاب کن';
+  document.getElementById('mission-title').innerHTML = mt + ' <span class="m-color" style="background:' + ch + '"></span>';
+  if (stageIndex === 4 && m.saltMetal) updateActivityTable(m.saltMetal);
+  updateStepGuide();
+}
+function updateStepGuide() {
+  const sg = document.getElementById('step-guide');
+  if (stageIndex !== 4) { sg.classList.remove('show'); return; }
+  sg.classList.add('show');
+  let hasMetal = false, hasSalt = false;
+  for (let i = 0; i < beakers.length; i++) {
+    const ud = beakers[i].userData;
+    if (ud.completed) continue;
+    if (ud.contents.length === 1) { const c = CHEMICALS[ud.contents[0]]; if (c && c.kind === 'metal') hasMetal = true; }
+    else if (ud.contents.length === 2) hasSalt = true;
+  }
+  const s1 = document.getElementById('step1'), s2 = document.getElementById('step2');
+  if (!hasMetal && !hasSalt) { s1.className = 'step active'; s2.className = 'step pending'; }
+  else if (hasMetal) { s1.className = 'step done'; s2.className = 'step active'; }
+  else { s1.className = 'step done'; s2.className = 'step done'; }
+}
+
+function onGameTap(clientX, clientY) {
+  const r = gameRenderer.domElement.getBoundingClientRect();
+  gameNDC.x = ((clientX - r.left) / r.width) * 2 - 1;
+  gameNDC.y = -((clientY - r.top) / r.height) * 2 + 1;
+  gameRaycaster.setFromCamera(gameNDC, gameCamera);
+  const hits = gameRaycaster.intersectObjects(gameScene.children, true);
+  let target = null;
+  for (let i = 0; i < hits.length; i++) {
+    let o = hits[i].object;
+    while (o && !o.userData.type) o = o.parent;
+    if (o && (o.userData.type === 'bottle' || o.userData.type === 'beaker' || o.userData.type === 'pool')) {
+      if (o.userData.type === 'pool') o.userData.hitPoint = hits[i].point.clone();
+      target = o; break;
+    }
+  }
+  if (!target) return;
+  if (target.userData.type === 'bottle') {
+    if (!target.visible) return;
+    if (target.userData.stage !== stageIndex) return;
+    let pv = true; let p = target.parent;
+    while (p) { if (!p.visible) { pv = false; break; } p = p.parent; }
+    if (!pv) return;
+    const d = Math.sqrt(Math.pow(target.position.x-player.pos.x,2) + Math.pow(target.position.z-player.pos.z,2));
+    if (d > 2.8) { showGameToast('به ماده نزدیک‌تر شو (' + d.toFixed(1) + ' متر)', 'bad'); return; }
+    if (heldChemKey) { showGameToast('اول ماده‌ی فعلی رو استفاده کن', 'bad'); return; }
+    pickupBottle(target);
+  } else if (target.userData.type === 'beaker') {
+    if (stageIndex === 2) return;
+    const d = Math.sqrt(Math.pow(target.position.x-player.pos.x,2) + Math.pow(target.position.z-player.pos.z,2));
+    if (d > 5.5) { showGameToast('به میز نزدیک‌تر شو', 'bad'); return; }
+    if (target.userData.completed) { showGameToast('این بشر قبلاً واکنش داده!', 'bad'); return; }
+    if (!heldChemKey) {
+      if (target.userData.contents.length === 0) showGameToast('اول یک ماده بردار', 'bad');
+      else showGameToast('در بشر: ' + target.userData.contents.map(function(k) { return CHEMICALS[k].sym; }).join(' + '), '');
+      return;
+    }
+    useOnBeaker(target);
+  } else if (target.userData.type === 'pool') {
+    if (stageIndex !== 2) return;
+    if (!heldChemKey) { showGameToast('اول یک فلز از سینی بردار', 'bad'); return; }
+    const d = Math.sqrt(Math.pow(target.position.x-player.pos.x,2) + Math.pow(target.position.z-player.pos.z,2));
+    if (d > 6.0) { showGameToast('به حوضچه نزدیک‌تر شو', 'bad'); return; }
+    dropInPool(target);
+  }
+}
+
+function pickupBottle(bottle) {
+  heldChemKey = bottle.userData.chemKey;
+  bottle.visible = false;
+  updateGameHUD();
+  const c = CHEMICALS[heldChemKey];
+  const sf = c.state === 'liquid' ? 'مایع' : c.state === 'gas' ? 'گاز' : 'جامد';
+  let kf = '';
+  if (c.kind && KIND_LABELS[c.kind]) kf = ' - ' + KIND_LABELS[c.kind];
+  showGameToast('برداشتی: ' + c.name + ' (' + sf + kf + ')', 'ok');
+  armTarget = 1; setTimeout(function() { armTarget = 0; }, 400);
+}
+
+function useOnBeaker(beaker) {
+  const ud = beaker.userData;
+  if (ud.completed) { showGameToast('این بشر قبلاً واکنش داده!', 'bad'); return; }
+  if (ud.contents.length >= 2) { showGameToast('این بشر پره!', 'bad'); return; }
+  const ck = heldChemKey; const chem = CHEMICALS[ck]; const st = chem.state;
+
+  if (stageIndex === 1) {
+    if (st === 'liquid') { if (ud.solid.visible) { showGameToast('نمی‌شه مایع رو روی جامد ریخت!', 'bad'); return; } }
+    else if (st === 'solid') { if (ud.contents.length > 0) { showGameToast('بشر باید خالی باشه تا جامد بذاری', 'bad'); return; } }
+    else if (st === 'gas') { if (ud.contents.length === 0) { showGameToast('اول یک جامد بذار، بعد گاز اضافه کن', 'bad'); return; } }
+  }
+  if (stageIndex === 4) {
+    if (st === 'solid' && chem.kind === 'metal') {
+      if (ud.contents.length > 0) { showGameToast('بشر باید خالی باشه تا فلز بذاری', 'bad'); return; }
+    } else if (st === 'liquid' && chem.kind === 'salt') {
+      if (ud.contents.length === 0) { showGameToast('اول یک فلز در بشر بذار، بعد نمک بریز', 'bad'); return; }
+      const fc = CHEMICALS[ud.contents[0]];
+      if (!fc || fc.kind !== 'metal') { showGameToast('باید اول فلز در بشر باشه', 'bad'); return; }
+    } else { showGameToast('فقط فلز جامد و نمک محلول در این مرحله', 'bad'); return; }
+  }
+
+  ud.contents.push(ck);
+  heldChemKey = null;
+  for (let i = 0; i < bottlesByStage[stageIndex].length; i++) {
+    const b = bottlesByStage[stageIndex][i];
+    if (b.userData.chemKey === ck && !b.visible) { b.visible = true; break; }
+  }
+  updateGameHUD();
+  updateBeakerVisual(beaker, ck, st);
+
+  if (ud.contents.length === 2) checkReaction(beaker, ud.contents[0], ud.contents[1]);
+  else {
+    if (stageIndex === 1 && st === 'solid') {
+      const ms = MISSIONS.find(function(m) { return m.needsSpark && ((m.pair[0] === ck) || (m.pair[1] === ck)); });
+      if (ms) ud.sparkIndicator.visible = true;
+    }
+    if (stageIndex === 4 && st === 'solid' && chem.kind === 'metal') {
+      ud.stepBadge.visible = true;
+      updateStepBadge(ud.stepBadge, '۲️⃣ نمک بریز', 'rgba(139,92,246,0.95)');
+    }
+    const sf = st === 'liquid' ? 'ریختی' : st === 'gas' ? 'گاز اضافه کردی' : 'گذاشتی';
+    showGameToast(sf + ': ' + chem.name, 'ok');
+    updateStepGuide();
+  }
+}
+
+function updateBeakerVisual(beaker, ck, st) {
+  const ud = beaker.userData; const chem = CHEMICALS[ck];
+  if (st === 'liquid') {
+    ud.liquid.visible = true;
+    const h = 0.15 + ud.contents.length * 0.3;
+    ud.liquid.scale.y = h / 0.01;
+    ud.liquid.position.y = 0.05 + h/2;
+    ud.liquid.material.color.setHex(chem.color);
+    ud.liquid.material.emissive = new THREE.Color(chem.color);
+    ud.liquid.material.emissiveIntensity = 0.25;
+  } else if (st === 'solid') {
+    ud.solid.visible = true;
+    ud.solid.material.color.setHex(chem.color);
+    ud.solid.material.metalness = 0.5; ud.solid.material.roughness = 0.5;
+  } else if (st === 'gas') {
+    if (ud.liquid.visible) ud.liquid.material.emissiveIntensity = 0.5;
+  }
+}
+
+function checkReaction(beaker, a, b) {
+  const ud = beaker.userData;
+  let mm = null, mi = -1;
+  for (let i = 0; i < MISSIONS.length; i++) {
+    const m = MISSIONS[i];
+    if ((m.pair[0] === a && m.pair[1] === b) || (m.pair[0] === b && m.pair[1] === a)) { mm = m; mi = i; break; }
+  }
+  if (mm) {
+    ud.completed = true; ud.sparkIndicator.visible = false; ud.stepBadge.visible = false;
+    const pos = new THREE.Vector3(beaker.position.x, beaker.position.y+0.3, beaker.position.z);
+    const rt = mm.reactionType || 'precipitate';
+    if (mm.needsSpark) {
+      const sp = new THREE.Vector3(beaker.position.x, beaker.position.y+0.05, beaker.position.z+0.25);
+      spawnSparks(sp, 0xffaa00, 10);
+      setTimeout(function() { applyReactionEffect(beaker, mm, rt, pos); }, 250);
+    } else applyReactionEffect(beaker, mm, rt, pos);
+    handleMissionSuccess(mm, mi);
+  } else {
+    if (stageIndex === 4) {
+      const fc = CHEMICALS[a], sc = CHEMICALS[b];
+      let sk, kk;
+      if (fc.kind === 'metal') { sk = a; kk = b; } else { sk = b; kk = a; }
+      const ss = CHEMICALS[sk].sym;
+      const sm = MISSIONS.find(function(mm) { return mm.pair[1] === kk || mm.pair[0] === kk; });
+      if (sm) {
+        if (getActivityRank(ss) > getActivityRank(sm.saltMetal)) {
+          showGameToast('❌ ' + ss + ' پایین‌تر از ' + sm.saltMetal + ' در جدول است — نمی‌تونه جابه‌جا کنه!', 'bad');
+          score = Math.max(0, score - 5);
+          updateGameHUD();
+          setTimeout(function() {
+            ud.contents = []; ud.liquid.visible = false; ud.solid.visible = false;
+            ud.solid.scale.set(1,1,1); ud.precip.visible = false;
+            ud.liquid.material.emissiveIntensity = 0; ud.metalDeposit.visible = false;
+            ud.stepBadge.visible = false; updateStepGuide();
+          }, 1500);
+          return;
+        }
+      }
+    }
+    score = Math.max(0, score - 5);
+    updateGameHUD();
+    showGameToast('❌ این ترکیب واکنش شناخته‌شده‌ای نداره', 'bad');
+    setTimeout(function() {
+      ud.contents = []; ud.liquid.visible = false; ud.solid.visible = false;
+      ud.solid.scale.set(1,1,1); ud.precip.visible = false;
+      ud.liquid.material.emissiveIntensity = 0;
+      ud.sparkIndicator.visible = false; ud.phIndicator.visible = false;
+      ud.metalDeposit.visible = false; ud.stepBadge.visible = false;
+      updateStepGuide();
+    }, 800);
+  }
+}
+
+function dropInPool(targetPool) {
+  const ck = heldChemKey; const chem = CHEMICALS[ck];
+  let mm = null, mi = -1;
+  for (let i = 0; i < MISSIONS.length; i++) if (MISSIONS[i].pair[0] === ck) { mm = MISSIONS[i]; mi = i; break; }
+  if (!mm) { showGameToast('این فلز واکنش شناخته‌شده‌ای با آب نداره', 'bad'); return; }
+  heldChemKey = null; updateGameHUD();
+  for (let i = 0; i < bottlesByStage[2].length; i++) {
+    const b = bottlesByStage[2][i];
+    if (b.userData.chemKey === ck && !b.visible) { b.visible = true; break; }
+  }
+  let dx, dz;
+  if (targetPool && targetPool.userData.hitPoint) { dx = targetPool.userData.hitPoint.x; dz = targetPool.userData.hitPoint.z; }
+  else {
+    const len = Math.sqrt(player.pos.x*player.pos.x + player.pos.z*player.pos.z);
+    if (len > 0.01) { dx = (player.pos.x/len)*2.5; dz = (player.pos.z/len)*2.5; }
+    else { dx = 0; dz = 0; }
+  }
+  const ePos = new THREE.Vector3(dx, gameObjects.WATER_Y+0.2, dz);
+  triggerPoolReaction(mm, ePos);
+  handleMissionSuccess(mm, mi);
+}
+
+function triggerPoolReaction(m, pos) {
+  const rt = m.reactionType;
+  if (rt === 'explosion') { spawnExplosion(pos, m.explosionColor, 60); spawnFlame(pos, 0xa855f7, 50, 1.5); spawnSmoke(pos, 50, 0xa855f7); spawnBubblesReal(pos, 15, 0xa855f7); cameraShake(0.5); }
+  else if (rt === 'flame') { spawnFlame(pos, 0xfbbf24, 70, 1.8); spawnBubblesReal(pos, 20, 0xfbbf24); spawnSmoke(pos, 20, 0x475569); }
+  else if (rt === 'bubbles') { spawnBubblesReal(pos, 30, 0xffffff); spawnSmoke(pos, 10, 0x94a3b8); }
+  else if (rt === 'smallFlame') { spawnBubblesReal(pos, 20, 0xffffff); spawnFlame(pos, 0xf97316, 40, 1.2); }
+}
+function cameraShake(a) { shakeAmount = Math.max(shakeAmount, a); }
+
+function handleMissionSuccess(m, matchedIdx) {
+  const isFirst = !discovered[m.id];
+  if (isFirst) {
+    discovered[m.id] = true; score += 50;
+    showGameToast('✅ ' + m.title + ' انجام شد! +50', 'react');
+    showGameEquation(m);
+    armTarget = 1; setTimeout(function() { armTarget = 0; }, 500);
+  } else { score += 10; showGameToast('✅ ' + m.title + ' +10', 'ok'); }
+  if (isFirst && matchedIdx === currentMissionIdx) {
+    currentMissionIdx++;
+    setTimeout(function() {
+      if (currentMissionIdx < MISSIONS.length) {
+        updateMission();
+        showGameToast('🎯 مأموریت جدید: ' + MISSIONS[currentMissionIdx].title, 'react');
+      } else {
+        updateMission();
+        STAGES[stageIndex].stars = 3;
+        updateStarCounter();
+        if (stageIndex < 4) setTimeout(function() { showGameToast('🎉 مرحله ' + (stageIndex+1) + ' کامل شد!', 'ok'); }, 500);
+        else showGameToast('🎉 همه‌ی مراحل کامل شد!', 'ok');
+      }
+    }, 4500);
+  }
+  updateGameHUD();
+}
+
+function updateStarCounter() {
+  const t = STAGES.reduce(function(s, st) { return s + st.stars; }, 0);
+  document.getElementById('star-count').textContent = t + ' / 15';
+}
+
+function applyReactionEffect(beaker, m, rt, pos) {
+  const ud = beaker.userData;
+  if (rt === 'precipitate') {
+    ud.precip.visible = true; ud.precip.material.color.setHex(m.precipColor); ud.precip.scale.y = 1;
+    ud.liquid.material.color.setHex(m.precipColor);
+    ud.liquid.material.emissive = new THREE.Color(m.precipColor); ud.liquid.material.emissiveIntensity = 0.35;
+    spawnPrecipitate(pos, m.precipColor);
+  } else if (rt === 'rust') {
+    ud.solid.material.color.setHex(m.precipColor); ud.solid.material.metalness = 0.1; ud.solid.material.roughness = 0.9;
+    spawnPrecipitate(pos, m.precipColor);
+  } else if (rt === 'oxidize') {
+    ud.solid.material.color.setHex(m.precipColor); ud.solid.material.metalness = 0.15; ud.solid.material.roughness = 0.85;
+    spawnPrecipitate(pos, m.precipColor);
+  } else if (rt === 'burn') {
+    ud.solid.material.color.setHex(0x334155); ud.solid.scale.set(0.7,0.3,0.7);
+    spawnSmoke(pos, 40, 0x475569); spawnSparks(pos, 0xff6600, 15);
+  } else if (rt === 'flash') {
+    ud.solid.material.color.setHex(0xffffff); ud.solid.material.metalness = 0; ud.solid.material.roughness = 0.9;
+    spawnFlash(pos, 0xffffff);
+  } else if (rt === 'neutral_strong') {
+    ud.liquid.visible = true; ud.liquid.scale.y = 0.6/0.01; ud.liquid.position.y = 0.05+0.3;
+    ud.liquid.material.color.setHex(m.precipColor);
+    ud.liquid.material.emissive = new THREE.Color(m.precipColor); ud.liquid.material.emissiveIntensity = 0.4;
+    spawnHeat(pos, 30); spawnBubblesReal(pos, 10, 0xffffff);
+    updatePHIndicator(ud.phIndicator, m.pH); ud.phIndicator.visible = true;
+  } else if (rt === 'neutral_weak') {
+    ud.liquid.visible = true; ud.liquid.scale.y = 0.5/0.01; ud.liquid.position.y = 0.05+0.25;
+    ud.liquid.material.color.setHex(0xd1d5db);
+    ud.liquid.material.emissive = new THREE.Color(0xd1d5db); ud.liquid.material.emissiveIntensity = 0.15;
+    updatePHIndicator(ud.phIndicator, m.pH); ud.phIndicator.visible = true;
+  } else if (rt === 'smoke_white') {
+    ud.liquid.visible = true; ud.liquid.scale.y = 0.5/0.01; ud.liquid.position.y = 0.05+0.25;
+    ud.liquid.material.color.setHex(0xfafafa);
+    ud.liquid.material.emissive = new THREE.Color(0xfafafa); ud.liquid.material.emissiveIntensity = 0.3;
+    spawnSmoke(pos, 40, 0xffffff);
+    updatePHIndicator(ud.phIndicator, m.pH); ud.phIndicator.visible = true;
+  } else if (rt === 'neutral_basic') {
+    ud.liquid.visible = true; ud.liquid.scale.y = 0.6/0.01; ud.liquid.position.y = 0.05+0.3;
+    ud.liquid.material.color.setHex(m.precipColor);
+    ud.liquid.material.emissive = new THREE.Color(m.precipColor); ud.liquid.material.emissiveIntensity = 0.4;
+    spawnHeat(pos, 15); spawnBubblesReal(pos, 10, 0xec4899);
+    updatePHIndicator(ud.phIndicator, m.pH); ud.phIndicator.visible = true;
+  } else if (rt === 'displacement') {
+    const sM = CHEMICALS[m.solidMetal];
+    ud.solid.material.color.setHex(sM.color); ud.solid.material.metalness = 0.6; ud.solid.material.roughness = 0.4;
+    ud.metalDeposit.visible = true; ud.metalDeposit.material.color.setHex(m.precipColor);
+    ud.metalDeposit.material.emissive = new THREE.Color(m.precipColor); ud.metalDeposit.material.emissiveIntensity = 0.3;
+    ud.liquid.visible = true; ud.liquid.scale.y = 0.6/0.01; ud.liquid.position.y = 0.05+0.3;
+    ud.liquid.material.color.setHex(m.solutionColor);
+    ud.liquid.material.emissive = new THREE.Color(m.solutionColor); ud.liquid.material.emissiveIntensity = 0.2;
+    spawnPrecipitate(pos, m.precipColor); spawnBubblesReal(pos, 8, 0xffffff);
+    spawnMetalParticles(pos, m.precipColor, 15);
+  }
+  updateTextSprite(ud.labelSprite, m.precipName);
+  ud.labelSprite.visible = true;
+}
+
+function showGameToast(msg, cls) {
+  cls = cls || '';
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'show ' + cls;
+  clearTimeout(showGameToast._t);
+  showGameToast._t = setTimeout(function() { t.className = cls; }, 2200);
+}
+function showGameEquation(m) {
+  document.getElementById('eq-title').textContent = '✅ ' + m.title;
+  document.getElementById('eq-formula').textContent = m.equation;
+  let dt = m.balancedNote;
+  if (m.stateDesc) dt = m.stateDesc + ' — ' + m.balancedNote;
+  document.getElementById('eq-desc').textContent = dt;
+  document.getElementById('equation-panel').classList.add('show');
+  clearTimeout(showGameEquation._t);
+  showGameEquation._t = setTimeout(function() { document.getElementById('equation-panel').classList.remove('show'); }, 4500);
+}
+
+// اسپرایت‌ها و ذرات (همون‌های قبلی)
+function makeTextSprite(text) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 160;
+  const t = new THREE.CanvasTexture(c); t.anisotropy = 4;
+  const m = new THREE.SpriteMaterial({ map:t, transparent:true, depthTest:false });
+  const s = new THREE.Sprite(m);
+  drawTextOnCanvas(c, text); t.needsUpdate = true;
+  return s;
+}
+function updateTextSprite(s, text) {
+  const c = s.material.map.image;
+  drawTextOnCanvas(c, text); s.material.map.needsUpdate = true;
+}
+function drawTextOnCanvas(c, text) {
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0,0,c.width,c.height);
+  const r = 40;
+  ctx.fillStyle = 'rgba(255,255,255,0.95)';
+  ctx.beginPath();
+  ctx.moveTo(r,0); ctx.lineTo(c.width-r,0);
+  ctx.quadraticCurveTo(c.width,0,c.width,r);
+  ctx.lineTo(c.width,c.height-r);
+  ctx.quadraticCurveTo(c.width,c.height,c.width-r,c.height);
+  ctx.lineTo(r,c.height);
+  ctx.quadraticCurveTo(0,c.height,0,c.height-r);
+  ctx.lineTo(0,r);
+  ctx.quadraticCurveTo(0,0,r,0);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 8; ctx.stroke();
+  ctx.fillStyle = '#0f172a'; ctx.font = 'bold 76px Tahoma, Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, c.width/2, c.height/2);
+}
+function makePHIndicator() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 96;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = 'rgba(15,23,42,0.95)'; ctx.fillRect(0,0,256,96);
+  ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 6; ctx.strokeRect(3,3,250,90);
+  ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 22px Tahoma, Arial'; ctx.textAlign = 'center'; ctx.fillText('pH',128,26);
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 52px Tahoma, Arial'; ctx.fillText('?',128,72);
+  const t = new THREE.CanvasTexture(c); t.anisotropy = 4;
+  const m = new THREE.SpriteMaterial({ map:t, transparent:true, depthTest:false });
+  const s = new THREE.Sprite(m); s.scale.set(0.9,0.34,1); s.visible = false;
+  return s;
+}
+function updatePHIndicator(s, pH) {
+  const c = s.material.map.image;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0,0,c.width,c.height);
+  let bc = '#10b981'; if (pH < 7) bc = '#ef4444'; else if (pH > 7) bc = '#a855f7';
+  ctx.fillStyle = 'rgba(15,23,42,0.95)'; ctx.fillRect(0,0,256,96);
+  ctx.strokeStyle = bc; ctx.lineWidth = 6; ctx.strokeRect(3,3,250,90);
+  ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 22px Tahoma, Arial'; ctx.textAlign = 'center'; ctx.fillText('pH',128,26);
+  ctx.fillStyle = bc; ctx.font = 'bold 56px Tahoma, Arial'; ctx.fillText(pH.toString(),128,74);
+  s.material.map.needsUpdate = true;
+}
+function makeStepBadge() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 160;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = 'rgba(14,165,233,0.95)'; ctx.fillRect(0,0,512,160);
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 8; ctx.strokeRect(4,4,504,152);
+  ctx.fillStyle = '#ffffff'; ctx.font = 'bold 54px Tahoma, Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('۱️⃣ فلز بذار', 256, 80);
+  const t = new THREE.CanvasTexture(c); t.anisotropy = 4;
+  const m = new THREE.SpriteMaterial({ map:t, transparent:true, depthTest:false });
+  const s = new THREE.Sprite(m); s.visible = false;
+  return s;
+}
+function updateStepBadge(s, text, color) {
+  const c = s.material.map.image;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0,0,c.width,c.height);
+  ctx.fillStyle = color || 'rgba(14,165,233,0.95)'; ctx.fillRect(0,0,c.width,c.height);
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 8; ctx.strokeRect(4,4,c.width-8,c.height-8);
+  ctx.fillStyle = '#ffffff'; ctx.font = 'bold 54px Tahoma, Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, c.width/2, c.height/2);
+  s.material.map.needsUpdate = true;
+}
+function makeSparkIndicator() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 96;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = 'rgba(245,158,11,0.9)';
+  const r = 20;
+  ctx.beginPath();
+  ctx.moveTo(r,0); ctx.lineTo(c.width-r,0);
+  ctx.quadraticCurveTo(c.width,0,c.width,r);
+  ctx.lineTo(c.width,c.height-r);
+  ctx.quadraticCurveTo(c.width,c.height,c.width-r,c.height);
+  ctx.lineTo(r,c.height);
+  ctx.quadraticCurveTo(0,c.height,0,c.height-r);
+  ctx.lineTo(0,r);
+  ctx.quadraticCurveTo(0,0,r,0);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 44px Tahoma, Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('⚡ جرقه', 128, 48);
+  const t = new THREE.CanvasTexture(c); t.anisotropy = 4;
+  const m = new THREE.SpriteMaterial({ map:t, transparent:true, depthTest:false });
+  const s = new THREE.Sprite(m); s.scale.set(1.1,0.4,1); s.visible = false;
+  return s;
+}
+function makeKindLabel(text, color) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 128;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = color || '#64748b';
+  const r = 24;
+  ctx.beginPath();
+  ctx.moveTo(r,0); ctx.lineTo(c.width-r,0);
+  ctx.quadraticCurveTo(c.width,0,c.width,r);
+  ctx.lineTo(c.width,c.height-r);
+  ctx.quadraticCurveTo(c.width,c.height,c.width-r,c.height);
+  ctx.lineTo(r,c.height);
+  ctx.quadraticCurveTo(0,c.height,0,c.height-r);
+  ctx.lineTo(0,r);
+  ctx.quadraticCurveTo(0,0,r,0);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 5; ctx.stroke();
+  ctx.fillStyle = '#ffffff'; ctx.font = 'bold 58px Tahoma, Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, c.width/2, c.height/2);
+  const t = new THREE.CanvasTexture(c); t.anisotropy = 4;
+  const m = new THREE.SpriteMaterial({ map:t, transparent:true, depthTest:false });
+  return new THREE.Sprite(m);
+}
+function makeIonLabel(text) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 96;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = 'rgba(14,165,233,0.9)';
+  const r = 20;
+  ctx.beginPath();
+  ctx.moveTo(r,0); ctx.lineTo(c.width-r,0);
+  ctx.quadraticCurveTo(c.width,0,c.width,r);
+  ctx.lineTo(c.width,c.height-r);
+  ctx.quadraticCurveTo(c.width,c.height,c.width-r,c.height);
+  ctx.lineTo(r,c.height);
+  ctx.quadraticCurveTo(0,c.height,0,c.height-r);
+  ctx.lineTo(0,r);
+  ctx.quadraticCurveTo(0,0,r,0);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4; ctx.stroke();
+  ctx.fillStyle = '#ffffff'; ctx.font = 'bold 42px Tahoma, Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, c.width/2, c.height/2);
+  const t = new THREE.CanvasTexture(c); t.anisotropy = 4;
+  const m = new THREE.SpriteMaterial({ map:t, transparent:true, depthTest:false });
+  return new THREE.Sprite(m);
+}
+
+// ذرات
+function spawnPrecipitate(pos, color) {
+  const n = 30;
+  const g = new THREE.BufferGeometry();
+  const p = new Float32Array(n*3);
+  const v = [];
+  for (let i = 0; i < n; i++) {
+    p[i*3] = pos.x+(Math.random()-0.5)*0.4; p[i*3+1] = pos.y+Math.random()*0.2; p[i*3+2] = pos.z+(Math.random()-0.5)*0.4;
+    v.push({ x:(Math.random()-0.5)*0.3, y:Math.random()*0.5+0.2, z:(Math.random()-0.5)*0.3 });
+  }
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  const m = new THREE.PointsMaterial({ color:color, size:0.14, transparent:true, opacity:0.95, depthWrite:false });
+  const pts = new THREE.Points(g, m); gameScene.add(pts);
+  particleSystems.push({ points:pts, geo:g, mat:m, velocities:v, life:0, maxLife:1.5, gravity:0.8 });
+}
+function spawnHeat(pos, n) {
+  const g = new THREE.BufferGeometry();
+  const p = new Float32Array(n*3);
+  const v = [];
+  for (let i = 0; i < n; i++) {
+    p[i*3] = pos.x+(Math.random()-0.5)*0.5; p[i*3+1] = pos.y+Math.random()*0.2; p[i*3+2] = pos.z+(Math.random()-0.5)*0.5;
+    v.push({ x:(Math.random()-0.5)*0.2, y:Math.random()*0.8+0.4, z:(Math.random()-0.5)*0.2 });
+  }
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  const m = new THREE.PointsMaterial({ color:0xf97316, size:0.18, transparent:true, opacity:0.7, depthWrite:false, blending:THREE.AdditiveBlending });
+  const pts = new THREE.Points(g, m); gameScene.add(pts);
+  particleSystems.push({ points:pts, geo:g, mat:m, velocities:v, life:0, maxLife:1.8, gravity:-0.3 });
+}
+function spawnSmoke(pos, n, color) {
+  color = color || 0x475569;
+  const g = new THREE.BufferGeometry();
+  const p = new Float32Array(n*3);
+  const v = [];
+  for (let i = 0; i < n; i++) {
+    p[i*3] = pos.x+(Math.random()-0.5)*0.6; p[i*3+1] = pos.y+Math.random()*0.3; p[i*3+2] = pos.z+(Math.random()-0.5)*0.6;
+    v.push({ x:(Math.random()-0.5)*0.6, y:Math.random()*1.2+0.8, z:(Math.random()-0.5)*0.6 });
+  }
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  const m = new THREE.PointsMaterial({ color:color, size:0.35, transparent:true, opacity:0.7, depthWrite:false });
+  const pts = new THREE.Points(g, m); gameScene.add(pts);
+  particleSystems.push({ points:pts, geo:g, mat:m, velocities:v, life:0, maxLife:2.2, gravity:0.3 });
+}
+function spawnSparks(pos, color, n) {
+  const g = new THREE.BufferGeometry();
+  const p = new Float32Array(n*3);
+  const v = [];
+  for (let i = 0; i < n; i++) { p[i*3] = pos.x; p[i*3+1] = pos.y+0.2; p[i*3+2] = pos.z; v.push({ x:(Math.random()-0.5)*3, y:Math.random()*3+1, z:(Math.random()-0.5)*3 }); }
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  const m = new THREE.PointsMaterial({ color:color, size:0.12, transparent:true, opacity:1, depthWrite:false });
+  const pts = new THREE.Points(g, m); gameScene.add(pts);
+  particleSystems.push({ points:pts, geo:g, mat:m, velocities:v, life:0, maxLife:1.0, gravity:1.5 });
+}
+function spawnFlash(pos, color) {
+  color = color || 0xffffff;
+  const g = new THREE.SphereGeometry(0.3,16,16);
+  const m = new THREE.MeshBasicMaterial({ color:color, transparent:true, opacity:1 });
+  const mesh = new THREE.Mesh(g, m); mesh.position.set(pos.x, pos.y+0.3, pos.z); gameScene.add(mesh);
+  particleSystems.push({ points:mesh, geo:g, mat:m, velocities:[], life:0, maxLife:0.8, gravity:0, isFlash:true });
+}
+function spawnExplosion(pos, color, n) {
+  const g = new THREE.BufferGeometry();
+  const p = new Float32Array(n*3);
+  const v = [];
+  for (let i = 0; i < n; i++) {
+    p[i*3] = pos.x; p[i*3+1] = pos.y+0.2; p[i*3+2] = pos.z;
+    const a = Math.random()*Math.PI*2, sp = Math.random()*4+2;
+    v.push({ x:Math.cos(a)*sp, y:Math.random()*4+2, z:Math.sin(a)*sp });
+  }
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  const m = new THREE.PointsMaterial({ color:color, size:0.25, transparent:true, opacity:1, depthWrite:false });
+  const pts = new THREE.Points(g, m); gameScene.add(pts);
+  particleSystems.push({ points:pts, geo:g, mat:m, velocities:v, life:0, maxLife:1.4, gravity:2.0 });
+}
+function spawnFlame(pos, baseColor, n, intensity) {
+  intensity = intensity || 1;
+  const c1 = Math.floor(n*0.3); spawnFlameLayer(pos, mixColor(baseColor, 0xffffff, 0.7), c1, intensity*0.7, 0.5, 0.18);
+  const c2 = Math.floor(n*0.4); spawnFlameLayer(pos, mixColor(baseColor, 0xff8800, 0.4), c2, intensity, 0.8, 0.25);
+  const c3 = n-c1-c2; spawnFlameLayer(pos, mixColor(baseColor, 0xdd2200, 0.6), c3, intensity*0.6, 1.0, 0.32);
+}
+function spawnFlameLayer(pos, color, n, intensity, speedMul, sizeMul) {
+  if (n <= 0) return;
+  const g = new THREE.BufferGeometry();
+  const p = new Float32Array(n*3);
+  const v = [];
+  for (let i = 0; i < n; i++) {
+    const oR = Math.random()*0.5, a = Math.random()*Math.PI*2;
+    p[i*3] = pos.x+Math.cos(a)*oR; p[i*3+1] = pos.y+Math.random()*0.2; p[i*3+2] = pos.z+Math.sin(a)*oR;
+    v.push({ x:(Math.random()-0.5)*0.8*intensity, y:(Math.random()*2.5+1.5)*speedMul*intensity, z:(Math.random()-0.5)*0.8*intensity });
+  }
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  const m = new THREE.PointsMaterial({ color:color, size:sizeMul, transparent:true, opacity:1, depthWrite:false, blending:THREE.AdditiveBlending });
+  const pts = new THREE.Points(g, m); gameScene.add(pts);
+  particleSystems.push({ points:pts, geo:g, mat:m, velocities:v, life:0, maxLife:1.6, gravity:-0.3, isFlame:true });
+}
+function spawnBubblesReal(pos, n, color) {
+  color = color || 0xffffff;
+  for (let i = 0; i < n; i++) {
+    const size = 0.06+Math.random()*0.12;
+    const g = new THREE.SphereGeometry(size,12,12);
+    const m = new THREE.MeshPhysicalMaterial({ color:0xffffff, transparent:true, opacity:0.4, roughness:0, metalness:0, transmission:0.9, ior:1.33, thickness:0.1, clearcoat:1.0, clearcoatRoughness:0 });
+    const b = new THREE.Mesh(g, m);
+    const oR = Math.random()*0.8, a = Math.random()*Math.PI*2;
+    b.position.set(pos.x+Math.cos(a)*oR, gameObjects.WATER_Y-0.1, pos.z+Math.sin(a)*oR);
+    gameScene.add(b);
+    particleSystems.push({ points:b, geo:g, mat:m, velocities:[{ x:(Math.random()-0.5)*0.3, y:0.6+Math.random()*0.8, z:(Math.random()-0.5)*0.3 }], life:0, maxLife:2.0+Math.random()*0.8, gravity:0, isBubble:true });
+  }
+}
+function spawnMetalParticles(pos, color, n) {
+  const g = new THREE.BufferGeometry();
+  const p = new Float32Array(n*3);
+  const v = [];
+  for (let i = 0; i < n; i++) {
+    p[i*3] = pos.x+(Math.random()-0.5)*0.5; p[i*3+1] = pos.y+0.1; p[i*3+2] = pos.z+(Math.random()-0.5)*0.5;
+    v.push({ x:(Math.random()-0.5)*0.4, y:Math.random()*1.0+0.3, z:(Math.random()-0.5)*0.4 });
+  }
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  const m = new THREE.PointsMaterial({ color:color, size:0.18, transparent:true, opacity:1, depthWrite:false });
+  const pts = new THREE.Points(g, m); gameScene.add(pts);
+  particleSystems.push({ points:pts, geo:g, mat:m, velocities:v, life:0, maxLife:2.0, gravity:0.6 });
+}
+function mixColor(c1, c2, t) {
+  const r1 = (c1>>16)&255, g1 = (c1>>8)&255, b1 = c1&255;
+  const r2 = (c2>>16)&255, g2 = (c2>>8)&255, b2 = c2&255;
+  return ((Math.round(r1+(r2-r1)*t))<<16) | ((Math.round(g1+(g2-g1)*t))<<8) | (Math.round(b1+(b2-b1)*t));
+}
+function updateParticles(dt) {
+  for (let i = particleSystems.length-1; i >= 0; i--) {
+    const ps = particleSystems[i]; ps.life += dt;
+    if (ps.isFlash) { const s = 1+(ps.life/ps.maxLife)*5; ps.points.scale.set(s,s,s); }
+    else if (ps.isBubble) {
+      const v = ps.velocities[0];
+      ps.points.position.x += v.x*dt; ps.points.position.y += v.y*dt; ps.points.position.z += v.z*dt;
+      ps.points.position.x += Math.sin(ps.life*8)*0.02; ps.points.position.z += Math.cos(ps.life*7)*0.02;
+      const gr = 1+(ps.life/ps.maxLife)*0.5; ps.points.scale.set(gr,gr,gr);
+      ps.mat.opacity = Math.max(0, 0.4*(1-(ps.life/ps.maxLife)));
+    } else if (ps.isFlame) {
+      const pos = ps.geo.attributes.position.array;
+      for (let j = 0; j < ps.velocities.length; j++) {
+        ps.velocities[j].y += 0.5*dt;
+        pos[j*3] += ps.velocities[j].x*dt; pos[j*3+1] += ps.velocities[j].y*dt; pos[j*3+2] += ps.velocities[j].z*dt;
+        pos[j*3] *= 1-0.3*dt; pos[j*3+2] *= 1-0.3*dt;
+      }
+      ps.geo.attributes.position.needsUpdate = true;
+      ps.mat.opacity = Math.max(0, 1-(ps.life/ps.maxLife));
+    } else {
+      const pos = ps.geo.attributes.position.array;
+      for (let j = 0; j < ps.velocities.length; j++) {
+        ps.velocities[j].y -= ps.gravity*dt;
+        pos[j*3] += ps.velocities[j].x*dt; pos[j*3+1] += ps.velocities[j].y*dt; pos[j*3+2] += ps.velocities[j].z*dt;
+      }
+      ps.geo.attributes.position.needsUpdate = true;
+      ps.mat.opacity = Math.max(0, 1-(ps.life/ps.maxLife));
+    }
+    if (ps.life >= ps.maxLife) { gameScene.remove(ps.points); ps.geo.dispose(); ps.mat.dispose(); particleSystems.splice(i, 1); }
+  }
+}
+
+function updateGameCamera() {
+  const cd = player.camDist;
+  const nX = player.pos.x-Math.sin(player.yaw)*cd*Math.cos(player.pitch);
+  const nY = player.pos.y+camHeight+Math.sin(player.pitch)*cd;
+  const nZ = player.pos.z-Math.cos(player.yaw)*cd*Math.cos(player.pitch);
+  const nLX = player.pos.x+Math.sin(player.yaw)*1.5;
+  const nLY = player.pos.y+1.2;
+  const nLZ = player.pos.z+Math.cos(player.yaw)*1.5;
+  const oX = Math.sin(overviewCam.yaw)*overviewCam.dist*Math.cos(overviewCam.pitch);
+  const oY = overviewCam.targetY+Math.sin(overviewCam.pitch)*overviewCam.dist;
+  const oZ = Math.cos(overviewCam.yaw)*overviewCam.dist*Math.cos(overviewCam.pitch);
+  overviewLerp += ((cameraMode === 'overview'?1:0)-overviewLerp)*0.08;
+  const t = overviewLerp;
+  gameCamera.position.set(nX+(oX-nX)*t, nY+(oY-nY)*t, nZ+(oZ-nZ)*t);
+  gameCamera.lookAt(nLX+(0-nLX)*t, nLY+(overviewCam.targetY-nLY)*t, nLZ+(0-nLZ)*t);
+}
+
+function updatePlayer(dt) {
+  const speed = 4.2;
+  let camYaw;
+  if (cameraMode === 'overview') camYaw = overviewCam.yaw+Math.PI; else camYaw = player.yaw;
+  const fX = Math.sin(camYaw), fZ = Math.cos(camYaw);
+  const rX = -fZ, rZ = fX;
+  let fwd = 0, str = 0;
+  if (moveState.up) fwd += 1;
+  if (moveState.down) fwd -= 1;
+  if (moveState.right) str += 1;
+  if (moveState.left) str -= 1;
+
+  if (fwd !== 0 || str !== 0) {
+    const mX = fX*fwd+rX*str, mZ = fZ*fwd+rZ*str;
+    const tY = Math.atan2(mX, mZ);
+    let diff = tY-player.bodyYaw;
+    while (diff > Math.PI) diff -= Math.PI*2;
+    while (diff < -Math.PI) diff += Math.PI*2;
+    player.bodyYaw += diff*Math.min(1, dt*12);
+
+    let nx = player.pos.x+mX*speed*dt, nz = player.pos.z+mZ*speed*dt;
+    const R = gameObjects.ROOM;
+    nx = Math.max(-R.w/2+0.6, Math.min(R.w/2-0.6, nx));
+    nz = Math.max(-R.d/2+0.6, Math.min(R.d/2-0.6, nz));
+    let blocked = false;
+    if (stageIndex === 0 || stageIndex === 3 || stageIndex === 4) {
+      if (Math.abs(nx) < 5 && Math.abs(nz) < 2.5) blocked = true;
+      if (nx > -9.5 && nx < -6.5 && nz > -3.5 && nz < 3.5) blocked = true;
+      if (nx > 6.5 && nx < 9.5 && nz > -3.5 && nz < 3.5) blocked = true;
+    } else if (stageIndex === 1) {
+      if (Math.abs(nx) < 6 && Math.abs(nz) < 3.5) blocked = true;
+    } else if (stageIndex === 2) {
+      if (Math.abs(nx) < 4.4 && Math.abs(nz) < 4.4) blocked = true;
+      if (Math.abs(nx) < 1.5 && Math.abs(nz+6) < 1.0) blocked = true;
+      if (Math.abs(nx) < 1.5 && Math.abs(nz-6) < 1.0) blocked = true;
+      if (Math.abs(nx+6) < 1.0 && Math.abs(nz) < 1.5) blocked = true;
+      if (Math.abs(nx-6) < 1.0 && Math.abs(nz) < 1.5) blocked = true;
+    }
+    if (!blocked) { player.pos.x = nx; player.pos.z = nz; }
+  } else {
+    if (cameraMode !== 'overview') {
+      const tY = player.yaw;
+      let diff = tY-player.bodyYaw;
+      while (diff > Math.PI) diff -= Math.PI*2;
+      while (diff < -Math.PI) diff += Math.PI*2;
+      player.bodyYaw += diff*Math.min(1, dt*8);
+    }
+  }
+  player.camDist += (player.camDistTarget-player.camDist)*Math.min(1, dt*8);
+  gameObjects.playerRoot.position.set(player.pos.x, 0, player.pos.z);
+  gameObjects.playerRoot.rotation.y = player.bodyYaw;
+
+  const t = performance.now()*0.01;
+  const walking = (moveState.up || moveState.down || moveState.left || moveState.right);
+  if (walking) {
+    gameObjects.legL.position.z = Math.sin(t)*0.15;
+    gameObjects.legR.position.z = -Math.sin(t)*0.15;
+    gameObjects.bodyMesh.position.y = 1.05+Math.abs(Math.sin(t))*0.04;
+  } else {
+    gameObjects.legL.position.z *= 0.8;
+    gameObjects.legR.position.z *= 0.8;
+    gameObjects.bodyMesh.position.y = 1.05;
+  }
+  if (armReach < armTarget) armReach = Math.min(armTarget, armReach+dt*4);
+  else if (armReach > armTarget) armReach = Math.max(armTarget, armReach-dt*4);
+  gameObjects.armR.position.z = armReach*0.6;
+  gameObjects.armR.position.x = 0.36-armReach*0.15;
+  gameObjects.armR.rotation.x = -armReach*Math.PI/2*0.7;
+}
+
+const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+
+  if (currentMode === 'map' && mapRenderer) {
+    if (mapScientist) mapScientist.rotation.y = Math.sin(performance.now()*0.001)*0.3;
+    mapPlatforms.forEach(function(p, idx) {
+      p.group.children.forEach(function(ch) {
+        if (ch.type === 'Group' && Math.abs(ch.position.y-1.2) < 0.1) {
+          ch.rotation.y += 0.008;
+          ch.position.y = 1.2+Math.sin(performance.now()*0.002+idx)*0.05;
+        }
+      });
+    });
+    const c = mapControls;
+    const x = c.target.x+c.dist*Math.cos(c.elev)*Math.sin(c.angle);
+    const y = c.target.y+c.dist*Math.sin(c.elev);
+    const z = c.target.z+c.dist*Math.cos(c.elev)*Math.cos(c.angle);
+    mapCamera.position.set(x,y,z);
+    mapCamera.lookAt(c.target);
+    mapRenderer.render(mapScene, mapCamera);
+  }
+
+  if (currentMode === 'game' && gameRenderer) {
+    updatePlayer(dt);
+    updateGameCamera();
+    updateParticles(dt);
+    if (shakeAmount > 0.01) {
+      gameCamera.position.x += (Math.random()-0.5)*shakeAmount;
+      gameCamera.position.y += (Math.random()-0.5)*shakeAmount;
+      gameCamera.position.z += (Math.random()-0.5)*shakeAmount;
+      shakeAmount *= 0.85;
+    } else shakeAmount = 0;
+    for (let i = 0; i < bottlesByStage[stageIndex].length; i++) {
+      const b = bottlesByStage[stageIndex][i];
+      if (b.visible) b.rotation.y = b.userData.baseRotY+Math.sin(performance.now()*0.001+b.userData.chemKey.length)*0.1;
+    }
+    gameRenderer.render(gameScene, gameCamera);
+  }
+}
+
+// خروج به نقشه
+document.getElementById('exit-btn').addEventListener('click', function() {
+  setMode('map');
+  document.getElementById('stage-intro').classList.remove('show');
+  updateStarCounter();
+});
+
+document.getElementById('home-btn').addEventListener('click', function() {
+  if (mapControls) { mapControls.angle = 0.35; mapControls.elev = 0.75; mapControls.dist = 15; }
+});
+document.getElementById('back-btn').addEventListener('click', function() {
+  platformPanel.classList.remove('show');
+});
+document.getElementById('settings-btn').addEventListener('click', function() {
+  const w = document.getElementById('welcome');
+  w.innerHTML = '<h2>⚙️</h2><p>تنظیمات به‌زودی...</p>';
+  w.classList.add('show');
+  setTimeout(function() { w.classList.remove('show'); }, 2500);
+});
+
+// شروع
+buildMap();
+updateStarCounter();
+animate();
+
+setTimeout(function() {
+  document.getElementById('welcome').classList.add('show');
+  setTimeout(function() { document.getElementById('welcome').classList.remove('show'); }, 3000);
+}, 500);
+
+window.addEventListener('resize', function() {
+  if (mapCamera && mapRenderer) {
+    mapCamera.aspect = innerWidth/innerHeight;
+    mapCamera.updateProjectionMatrix();
+    mapRenderer.setSize(innerWidth, innerHeight);
+  }
+  if (gameCamera && gameRenderer) {
+    gameCamera.aspect = innerWidth/innerHeight;
+    gameCamera.updateProjectionMatrix();
+    gameRenderer.setSize(innerWidth, innerHeight);
+  }
+});
+
+}
+</script>
+</body>
+</html>
